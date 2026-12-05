@@ -38,6 +38,6 @@
     "@aws-sdk/s3-request-presigner": "^3.1146.0",
     "@sparticuz/chromium": "^153.0.0",
     "csv-parse": "^7.0.0",
-    "puppeteer-core": "^25.0.0"
+    "puppeteer-core": "^26.0.0"
   }
 }
