@@ -2,7 +2,7 @@
 
 このファイルは`promote-canary.yml`のstatus job（1日1回のスケジュール実行、issue #1809）が自動更新する。手動で編集しないこと。
 
-最終更新日時: 2026-12-05 07:29:00 JST。
+最終更新日時: 2026-12-06 07:17:06 JST。
 
 | 項目 | 値 |
 |---|---|
@@ -12,7 +12,7 @@
 | canaryスタックが存在するか | false |
 | stableの最終更新 | （stableスタックが存在しない） |
 | stableの配信中バージョン | 1.137.0 |
-| 次回のpromote-canary.yml cron発火予定 | 2026-12-06 00:00:00 JST |
-| 直近のpromote-canary.yml実行 | [run 47437631426](https://github.com/bamiyanapp/karuta/actions/runs/47437631426)（2026-12-05 07:23:04 JST、結果: （取得できなかった）） |
+| 次回のpromote-canary.yml cron発火予定 | 2026-12-07 00:00:00 JST |
+| 直近のpromote-canary.yml実行 | [run 47575528039](https://github.com/bamiyanapp/karuta/actions/runs/47575528039)（2026-12-06 07:12:12 JST、結果: （取得できなかった）） |
 
 canaryスタックは現在存在しない。マージ済みでキュー待ち（canary_queue_pending=true）であれば、次回のpromote-canary.yml実行で最新main HEADがcanaryへデプロイされる。
