@@ -57,6 +57,7 @@ jobs:
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # github.sha（CDをトリガーしたコミット）ではなくrelease_commit_shaを使う。
           # github.shaはsemantic-releaseによるバージョン更新（package.json・
           # CHANGELOG.md等）が反映される前のコミットを指すため、そのままcheckout
@@ -99,6 +100,7 @@ jobs:
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # github.sha（CDをトリガーしたコミット）ではなくrelease_commit_shaを使う。
           # 理由はbuild-and-deploy-frontendジョブの同名ステップのコメントを参照（issue #1274）
           ref: ${{ needs.release.outputs.release_commit_sha }}
@@ -147,6 +149,7 @@ jobs:
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           submodules: true
       - name: Node.jsをセットアップする
         uses: actions/setup-node@v7

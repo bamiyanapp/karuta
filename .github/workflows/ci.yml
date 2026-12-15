@@ -160,6 +160,17 @@ jobs:
       # （APIキー・トークン等）の検出とは別物のため個別に有効化する
       enable_secret_scan: true
       enable_email_scan: true
+      # karuta#2565（AI Hulud: AIツールの設定ファイルとGitHub Actionsを悪用する攻撃への対策）
+      # - AI設定ファイル（.claude/・CLAUDE.md・.mcp.json等）の変更を検知する。hooks・
+      #   MCPサーバー・権限のバイパス等の追加は、失敗にする（dev-standards#1753）
+      enable_agent_config_check: true
+      # - workflowの脆弱性検査（zizmor）。既存の指摘（excessive-permissions・unpinned-uses）が
+      #   あるため、warnで始める。是正後にfailへ切り替える（karuta#2579）
+      enable_workflow_security_check: true
+      workflow_security_check_mode: warn
+      # - 依存パッケージのインストールスクリプトを実行しない（dev-standards#1757）。
+      #   スクリプト無効でも、lint・テスト・ビルドが通ることを、ローカルで確認した
+      npm_ignore_scripts: true
       # issue #2241: dev-standardsの新しい検査を、警告（warn）で有効にする。違反があっても
       # CIは失敗にならない。違反は個別のissueで追跡し、是正後にfailへ切り替える
       # - DynamoDB保護: KarutaTable・CommentsTableの削除保護が未設定（karuta#2264）
@@ -319,6 +330,7 @@ jobs:
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           submodules: true
 
       - name: frontend配下の変更有無を判定する
