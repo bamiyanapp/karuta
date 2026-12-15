@@ -1,0 +1,22 @@
+# AIエージェントの設定・CI・依存更新の経路は、コードオーナーの承認なしに変更させない。
+# 雛形: dev-standards/templates/CODEOWNERS。方針: dev-standards/docs/repository-security-settings.md「AI設定ファイルの保護」
+# 設定画面（Rulesets）で「コードオーナーのレビューを必須」にすると、効力を持つ（karuta#2565）。
+
+# AIコーディングツールの設定（hooks・許可・MCP・スキル・指示書）
+/.claude/ @bamiyanapp
+/.mcp.json @bamiyanapp
+/.cursor/ @bamiyanapp
+/.gemini/ @bamiyanapp
+/.vscode/ @bamiyanapp
+/CLAUDE.md @bamiyanapp
+/AGENTS.md @bamiyanapp
+/GEMINI.md @bamiyanapp
+
+# CI/CD（GitHub Actionsは、リポジトリの秘密情報とクラウドの権限を扱う）
+/.github/workflows/ @bamiyanapp
+/.github/actions/ @bamiyanapp
+/.github/CODEOWNERS @bamiyanapp
+
+# 依存更新の経路（共通設定の取り込み、サブモジュール）
+/renovate.json @bamiyanapp
+/dev-standards @bamiyanapp
