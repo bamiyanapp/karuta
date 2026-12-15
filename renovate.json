@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "dev-standardsの共有プリセット（default.json）を継承する（karuta#2317）。minimumReleaseAge・lockFileMaintenance・rebaseWhen・git-submodulesの有効化・stylelintのグループ化は、プリセット側にあるため、ここには書かない。プリセットはdev-standardsの既定ブランチの最新を読むため、dev-standards側の変更は、即時にkarutaへ反映される。ここには、karuta固有の設定（packageRulesのグループ化・保留・dev-standardsの例外、customManagers）だけを書く",
+  "description": "dev-standardsの共有プリセット（default.json）を継承する（karuta#2317）。minimumReleaseAge・lockFileMaintenance・git-submodulesの有効化・stylelintのグループ化は、プリセット側にあるため、ここには書かない。プリセットはdev-standardsの既定ブランチの最新を読むため、dev-standards側の変更は、即時にkarutaへ反映される。ここには、karuta固有の設定（packageRulesのグループ化・保留・dev-standardsの例外、customManagers）だけを書く。ただしrebaseWhenだけは、プリセットの`behind-base-branch`（mainが進むたびにRenovateのPRを載せ替える）を、`conflicted`（コンフリクトがあるときだけ載せ替える）へ上書きする。mainのマージごとに、開いているRenovateのPRのCIが動き直し、20回以上動いた（karuta#2575）。効果を確認してから、dev-standardsの共通設定へ反映するかを判断する",
   "extends": ["github>bamiyanapp/dev-standards"],
+  "rebaseWhen": "conflicted",
   "packageRules": [
     {
       "groupName": "vite",
