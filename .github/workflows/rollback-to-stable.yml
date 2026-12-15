@@ -22,12 +22,16 @@ on:
   workflow_dispatch: {}
 
 # issue #2331（段階③B）: AWSの認証を、長期アクセスキーからOIDCへ切り替えた
+# issue #2579: zizmorのexcessive-permissions。workflow全体は読み取りだけにし、
+# 書き込み・OIDCの権限は、必要なjobだけに付ける
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   resolve:
+    permissions:
+      contents: read
+      id-token: write
     name: "CloudFrontドメイン・KVS ARNを解決する"
     runs-on: ubuntu-latest
     outputs:
@@ -68,6 +72,9 @@ jobs:
           echo "Domain: ${DOMAIN}"
 
   rollback:
+    permissions:
+      contents: read
+      id-token: write
     needs: resolve
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-rollback-to-stable.yml@v2.204.1
     with:

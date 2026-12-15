@@ -43,25 +43,16 @@ on:
     - cron: "30 15 * * *"
   workflow_dispatch: {}
 
+# issue #2579: zizmorのexcessive-permissions。workflow全体は読み取りだけにし、
+# 書き込み・OIDCの権限は、必要なjobだけに付ける
 permissions:
-  # issue #919: reusable-promote-canary.ymlがcanary_tag_name（canaryが実際に
-  # 検証したコミットを記録するgitタグ）をpushするために、呼び出し元である
-  # 本workflowもcontents: writeが必要
-  contents: write
-  # dependency-full-scan job（issue #1842・#1843）がissue作成・更新・自動
-  # クローズを行うために必要
-  issues: write
-  # 以下2つはstatus job（canary-status.ymlから統合、issue #1809）が必要とする。
-  # pull-requests: write はcommit-via-pr経由のPR作成・squash merge用、
-  # actions: read は直近の本workflow実行をgh run listで取得するために必要
-  # （issue #1609）
-  pull-requests: write
-  actions: read
-  # issue #2331（段階③A）: AWSの認証を、長期アクセスキーからOIDCへ切り替えた
-  id-token: write
+  contents: read
 
 jobs:
   resolve:
+    permissions:
+      contents: read
+      id-token: write
     name: "KVS ARNを解決する"
     # issue #1842・#1843: 1つのscheduleに複数cronを持つため、起動理由が
     # どちらのcronかをif:で区別する。canary判定系job群は"0 15 * * *"
@@ -101,6 +92,10 @@ jobs:
           echo "kvs_arn=${KVS_ARN}" >> "$GITHUB_OUTPUT"
 
   promote:
+    # canary_tag_name（canaryが検証したコミットを記録するgitタグ）のpushにcontents: writeが要る（issue #919）
+    permissions:
+      contents: write
+      id-token: write
     needs: resolve
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-promote-canary.yml@v2.204.1
     with:
@@ -156,6 +151,12 @@ jobs:
       role_to_assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
 
   status:
+    # commit-via-pr経由のPR作成・squash merge（pull-requests）と、直近の本workflow実行の取得（actions: read、issue #1609）
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      id-token: write
     name: "運用状態を可視化する"
     needs: promote
     # issue #1842・#1843: promoteがcronの種類違いでスキップされた場合、
@@ -712,6 +713,9 @@ jobs:
       self_ref: v2.204.1
 
   resolve-runtime-endpoints:
+    permissions:
+      contents: read
+      id-token: write
     name: "ランタイムスキャン対象エンドポイントを解決する"
     # issue #1883: CVE-2026-111497（Node.js組み込みBrotliデコーダの範囲外書き込み）の
     # 調査で、本番Lambdaランタイムが実際にどのNode.jsパッチバージョンで稼働している

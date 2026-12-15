@@ -18,18 +18,18 @@ on:
     - cron: "0 15 * * 1" # 依存deprecatedスキャン: 毎週月曜0:00 JST（UTC 15:00、日曜）
   workflow_dispatch: {} # CodeQL・依存スキャン系jobの手動実行用（ciジョブは対象外）
 
+# issue #2579: zizmorのexcessive-permissions。workflow全体は読み取りだけにし、
+# 書き込み・OIDCの権限は、必要なjobだけに付ける
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
-  # SARIFをGitHub Securityタブへアップロードするためにreusable-codeql.yml側が要求する権限。
-  # 呼び出し元（このワークフロー）で明示しない場合、リポジトリ既定のGITHUB_TOKEN権限
-  # （securityevents:writeを含まない）が上限になりアップロードが失敗するため必須
-  security-events: write
-  actions: read
+  contents: read
 
 jobs:
   ci:
+    # reusable-ci.ymlの各jobが宣言する権限（contents・pull-requests・issues）を、呼び出し元で許可する
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     # v2.104.1→v2.105.1: dev-standards issue #1111（PR #1112）でOSV API
     # querybatchの1リクエストあたり件数上限（400 Bad Request）に対応する
@@ -164,10 +164,11 @@ jobs:
       # - AI設定ファイル（.claude/・CLAUDE.md・.mcp.json等）の変更を検知する。hooks・
       #   MCPサーバー・権限のバイパス等の追加は、失敗にする（dev-standards#1753）
       enable_agent_config_check: true
-      # - workflowの脆弱性検査（zizmor）。既存の指摘（excessive-permissions・unpinned-uses）が
-      #   あるため、warnで始める。是正後にfailへ切り替える（karuta#2579）
+      # - workflowの脆弱性検査（zizmor）。excessive-permissions・unpinned-usesを直したため、
+      #   failにする（karuta#2579）。template-injectionは、dev-standards#1637で段階的に直しており、
+      #   failの対象外である
       enable_workflow_security_check: true
-      workflow_security_check_mode: warn
+      workflow_security_check_mode: fail
       # - 依存パッケージのインストールスクリプトを実行しない（dev-standards#1757）。
       #   スクリプト無効でも、lint・テスト・ビルドが通ることを、ローカルで確認した
       npm_ignore_scripts: true
