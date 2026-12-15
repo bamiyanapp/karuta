@@ -44,6 +44,7 @@ jobs:
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           submodules: true # frontend/src配下のdev-standards symlink（bootstrap-theme.css等）解決に必要
 
       - name: Node.jsをセットアップする

@@ -29,6 +29,7 @@ jobs:
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           submodules: true
 
       - name: 🚀 Deploy Infra (osls, Serverless Framework v3 OSS fork)

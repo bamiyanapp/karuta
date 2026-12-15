@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: チェックアウトする
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # OIDCプロバイダは、AWSアカウントに1つしか作れない。他のプロダクトのロールも使うため、
       # karutaのスタックとは分け、削除してもプロバイダは残す（テンプレートのRetain）

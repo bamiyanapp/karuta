@@ -55,6 +55,7 @@ jobs:
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           submodules: true
 
       # issue #1538: このworkflowはpromote-canary.ymlの「canaryが空いていない
