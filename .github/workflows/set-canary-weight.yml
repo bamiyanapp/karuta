@@ -43,10 +43,13 @@ jobs:
         working-directory: infra
         run: npm ci
 
+      # 入力値は、runへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#2579）。
+      # weightは自由記述の文字列のため、検証より前に展開されると、コマンドを注入できてしまう
       - name: 入力値を検証する
+        env:
+          WEIGHT: ${{ inputs.weight }}
         run: |
           set -eu
-          WEIGHT="${{ inputs.weight }}"
           if ! echo "$WEIGHT" | grep -Eq '^[0-9]+$' || [ "$WEIGHT" -lt 0 ] || [ "$WEIGHT" -gt 100 ]; then
             echo "weightは0〜100の整数で指定すること（指定値: ${WEIGHT}）" >&2
             exit 1
@@ -59,18 +62,21 @@ jobs:
           INFO=$(npx osls info --config serverless.yml --stage shared --verbose 2>/dev/null)
           KVS_ARN=$(echo "$INFO" | grep "RoutingKeyValueStoreArn" | sed -E 's/^[^:]*: *//')
           ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region us-east-1 --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region us-east-1 --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_weight" --value "${{ inputs.weight }}" >/dev/null
-          echo "canary_weight を ${{ inputs.weight }} に設定した"
+          aws cloudfront-keyvaluestore put-key --region us-east-1 --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_weight" --value "${WEIGHT}" >/dev/null
+          echo "canary_weight を ${WEIGHT} に設定した"
         env:
           AWS_DEFAULT_REGION: ap-northeast-1
+          WEIGHT: ${{ inputs.weight }}
 
       - name: 概要を出力する
+        env:
+          WEIGHT: ${{ inputs.weight }}
         run: |
           set -eu
           {
             echo "## canary_weight 変更結果"
             echo ""
-            echo "canary_weight を **${{ inputs.weight }}%** に設定した。"
+            echo "canary_weight を **${WEIGHT}%** に設定した。"
             echo ""
             echo "KVS更新のCloudFrontエッジ拠点への伝播は非同期（最大数分）のため、反映までしばらく待つこと。確実にcanary版を見たい場合は、重みに関わらず\`/canary/\`へ直接アクセスする方法もある。"
           } >> "$GITHUB_STEP_SUMMARY"
