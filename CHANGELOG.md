@@ -1,3 +1,13 @@
+# [1.138.0](https://github.com/bamiyanapp/karuta/compare/v1.137.0...v1.138.0) (2026-12-17)
+
+### Features
+
+* **ci:** 不要ブランチの削除候補を判定するスクリプトを追加する ([#2609](https://github.com/bamiyanapp/karuta/issues/2609)) ([c868b7c](https://github.com/bamiyanapp/karuta/commit/c868b7c3d99b01f2c416d6dafdb69967872b5a5f)), closes [#2442](https://github.com/bamiyanapp/karuta/issues/2442)
+
+### Performance Improvements
+
+* **frontend:** フォントをサブセット化してCSSを削減する ([#2607](https://github.com/bamiyanapp/karuta/issues/2607)) ([818c20a](https://github.com/bamiyanapp/karuta/commit/818c20a1f625b6988c9fb1210fa4c397d1c47a20)), closes [#2186](https://github.com/bamiyanapp/karuta/issues/2186)
+
 # [1.137.0](https://github.com/bamiyanapp/karuta/compare/v1.136.0...v1.137.0) (2026-11-28)
 
 ### Features
