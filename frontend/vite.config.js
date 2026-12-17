@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import getAppVersionDefine from './getAppVersionDefine.js' // symlink
 import createVersionJsonPlugin from './createVersionJsonPlugin.js' // symlink
 import { buildCsp } from './csp.js'
+import { fontSubsetPlugin } from './fontSubsetPlugin.js'
 
 const appVersionDefine = getAppVersionDefine(new URL('../package.json', import.meta.url))
 
@@ -16,6 +17,8 @@ export default defineConfig({
     ...appVersionDefine,
   },
   plugins: [
+    // issue #2186: @fontsourceの@font-face定義を使われる文字のサブセットだけに絞る
+    fontSubsetPlugin(),
     react(),
     // issue #1565: canary-status.ymlがバックエンドの/get-versionしか見ておらず、
     // フロントエンドの実際のデプロイ済みバージョンを検知できなかった。__APP_VERSION__は
