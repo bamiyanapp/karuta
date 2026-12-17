@@ -11,8 +11,10 @@
 | getCongratulationAudio | `/get-congratulation-audio` | GET | `handler.getCongratulationAudio` |
 | getPhrase | `/get-phrase` | GET | `handler.getPhrase` |
 | getPhrasesList | `/get-phrases-list` | GET | `handler.getPhrasesList` |
+| getVersion | `/get-version` | GET | `handler.getVersion` |
 | postComment | `/post-comment` | POST | `handler.postComment` |
 | checkQuizRoom | `/quiz-room` | GET | `quizRoomHandler.checkQuizRoom` |
 | createQuizRoom | `/quiz-room` | POST | `quizRoomHandler.createQuizRoom` |
 | listQuizRooms | `/quiz-rooms` | GET | `quizRoomHandler.listQuizRooms` |
 | recordTime | `/record-time` | POST | `handler.recordTime` |
+| reportClientError | `/report-client-error` | POST | `handler.reportClientError` |

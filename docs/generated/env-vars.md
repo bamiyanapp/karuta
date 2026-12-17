@@ -17,9 +17,12 @@
 
 | 環境変数名 | 値 |
 | :--- | :--- |
+| `APP_VERSION` | `${file(../package.json):version}` |
+| `APP_STAGE` | `${sls:stage}` |
 | `TABLE_NAME` | `karuta-phrases` |
 | `COMMENTS_TABLE_NAME` | `karuta-comments` |
 | `POLLY_CACHE_TABLE_NAME` | `karuta-polly-cache` |
+| `RATE_LIMIT_TABLE_NAME` | `karuta-rate-limit-${sls:stage}` |
 | `EFUDA_PDF_BUCKET_NAME` | `karuta-efuda-pdf-${aws:accountId}` |
 | `QUIZ_ROOMS_TABLE_NAME` | `karuta-quiz-rooms` |
 | `QUIZ_ROOM_CONNECTIONS_TABLE_NAME` | `karuta-quiz-room-connections` |
@@ -28,5 +31,7 @@
 
 | 関数名 | 環境変数名 | 値 |
 | :--- | :--- | :--- |
+| reportClientError | `OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN` | `${env:OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN, ''}` |
+| reportClientError | `OPS_ALERT_LINE_USER_ID` | `${env:OPS_ALERT_LINE_USER_ID, ''}` |
 | generateEfudaPdf | `RENDER_WORKER_FUNCTION_NAME` | `{"Fn::GetAtt":"RenderEfudaPdfWorkerLambdaFunction.Arn"}` |
 

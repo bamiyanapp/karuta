@@ -1,6 +1,6 @@
 # サーバレス構成図（自動生成）
 
-このファイルは`backend/serverless.yml`のfunctions/resources定義、および各Lambda関数のコード（環境変数参照・Polly呼び出しの検出）から`scripts/docs/generate-serverless-architecture.js`によって自動生成される。手動で編集しないこと。再生成するには`node scripts/docs/generate-serverless-architecture.js`を実行する（[issue #904](https://github.com/bamiyanapp/karuta/issues/904)）。
+このファイルは`backend/serverless.yml`・`backend/serverless-data.yml`のfunctions/resources定義、および各Lambda関数のコード（環境変数参照・Polly呼び出しの検出）から`scripts/docs/generate-serverless-architecture.js`によって自動生成される。手動で編集しないこと。再生成するには`node scripts/docs/generate-serverless-architecture.js`を実行する（[issue #904](https://github.com/bamiyanapp/karuta/issues/904)）。
 
 関数からリソースへの依存関係は、関数コード内の`process.env.<変数名>`参照を静的に検出して導出している（AIによる意味解釈ではなく正規表現ベース）。エクスポートされた関数が直接、または1階層のヘルパー関数（`関数名(...)`という直接呼び出し構文）経由で参照している場合のみ検出でき、`array.map(helperFn)`のような関数の参照渡しは検出できない既知の制約がある。
 
@@ -15,11 +15,13 @@ graph LR
     Polly[(AWS Polly)]
     getPhrase["getPhrase"]
     getCategories["getCategories"]
+    getVersion["getVersion"]
     getCongratulationAudio["getCongratulationAudio"]
     getPhrasesList["getPhrasesList"]
     postComment["postComment"]
     getComments["getComments"]
     recordTime["recordTime"]
+    reportClientError["reportClientError"]
     generateEfudaPdf["generateEfudaPdf"]
     renderEfudaPdfWorker["renderEfudaPdfWorker"]
     getEfudaPdfStatus["getEfudaPdfStatus"]
@@ -35,6 +37,7 @@ graph LR
     judgeQuizRoomBuzz["judgeQuizRoomBuzz"]
     resetQuizRoomPoints["resetQuizRoomPoints"]
     closeQuizRoom["closeQuizRoom"]
+    table_karuta_rate_limit___sls_stage_[(karuta-rate-limit-STAGE<br/>DynamoDB)]
     table_karuta_phrases[(karuta-phrases<br/>DynamoDB)]
     table_karuta_comments[(karuta-comments<br/>DynamoDB)]
     table_karuta_polly_cache[(karuta-polly-cache<br/>DynamoDB)]
@@ -46,11 +49,13 @@ graph LR
     Client -->|WebSocket| WSGW
     APIGW --> getPhrase
     APIGW --> getCategories
+    APIGW --> getVersion
     APIGW --> getCongratulationAudio
     APIGW --> getPhrasesList
     APIGW --> postComment
     APIGW --> getComments
     APIGW --> recordTime
+    APIGW --> reportClientError
     APIGW --> generateEfudaPdf
     APIGW --> getEfudaPdfStatus
     APIGW --> createQuizRoom
@@ -68,7 +73,9 @@ graph LR
     getPhrase --> table_karuta_polly_cache
     getPhrase --> table_karuta_phrases
     getCategories --> table_karuta_phrases
+    getCongratulationAudio --> table_karuta_polly_cache
     getPhrasesList --> table_karuta_phrases
+    postComment --> table_karuta_phrases
     postComment --> table_karuta_comments
     getComments --> table_karuta_comments
     recordTime --> table_karuta_phrases
@@ -98,4 +105,4 @@ graph LR
 
 </details>
 
-![サーバレス構成図 (rendered)](https://raw.githubusercontent.com/bamiyanapp/karuta/docs-diagrams/latest/serverless-architecture.png?a3df26930d4268755e68d0ddfad34061a1303633)
+![サーバレス構成図 (rendered)](https://raw.githubusercontent.com/bamiyanapp/karuta/docs-diagrams/latest/serverless-architecture.png)

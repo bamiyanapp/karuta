@@ -18,6 +18,8 @@ const { renderMermaidWithEmbed } = require("./mermaid-embed");
 
 const repoRoot = path.resolve(__dirname, "..", "..");
 const serverlessPath = path.join(repoRoot, "backend", "serverless.yml");
+// issue #1320でステートフルリソースはserverless-data.ymlへ分離されたため、両方を読む
+const serverlessDataPath = path.join(repoRoot, "backend", "serverless-data.yml");
 const outputPath = path.join(repoRoot, "docs", "generated", "serverless-architecture.md");
 
 function sanitizeId(label) {
@@ -66,12 +68,21 @@ function collectEnvVarNames(functionBlock, calledHelperBlocks) {
   return [...new Set([...text.matchAll(/process\.env\.(\w+)/g)].map((m) => m[1]))];
 }
 
-// バケット名の`${aws:accountId}`（CloudFormation/Serverless Frameworkの疑似変数、
-// デプロイ時にしか実値が決まらないため静的には解決できない）を、`$`・`{`・`}`・`:`を
-// 含まない安全な表示用プレースホルダーに置き換える。これらの記号はノードラベル内で
-// Mermaidのパースエラーを引き起こす（実際にrender-mermaid-diagrams jobで発生）
+// バケット名の`${aws:accountId}`やテーブル名の`${sls:stage}`（CloudFormation/
+// Serverless Frameworkの疑似変数、デプロイ時にしか実値が決まらないため静的には
+// 解決できない）を、`$`・`{`・`}`・`:`を含まない安全な表示用プレースホルダーに
+// 置き換える。これらの記号はノードラベル内でMermaidのパースエラーを引き起こす
+// （実際にrender-mermaid-diagrams jobで発生）。プレースホルダーは変数式の最後の
+// セグメントを大文字化したもの（例: `${aws:accountId}`→`ACCOUNTID`、
+// `${sls:stage}`→`STAGE`）
 function sanitizeLabelText(text) {
-  return text.replace(/\$\{aws:accountId\}/g, "ACCOUNTID");
+  return text.replace(/\$\{([^}]*)\}/g, (_, expr) =>
+    expr
+      .split(":")
+      .pop()
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .toUpperCase()
+  );
 }
 
 function buildResourceNodesByEnvValue(tables, buckets) {
@@ -80,7 +91,10 @@ function buildResourceNodesByEnvValue(tables, buckets) {
   // 衝突してパースエラーになる（実際にrender-mermaid-diagrams jobで発生）ため、
   // 括弧を使わずラベルを組み立てる
   for (const table of tables) {
-    map.set(table.tableName, { id: `table_${sanitizeId(table.tableName)}`, label: `${table.tableName}<br/>DynamoDB` });
+    map.set(table.tableName, {
+      id: `table_${sanitizeId(table.tableName)}`,
+      label: `${sanitizeLabelText(table.tableName)}<br/>DynamoDB`,
+    });
   }
   for (const bucket of buckets) {
     map.set(bucket.bucketName, {
@@ -95,8 +109,9 @@ function main() {
   const config = loadServerlessConfig(serverlessPath);
   const httpRoutes = extractHttpApiRoutes(config);
   const websocketRoutes = extractWebsocketRoutes(config);
-  const tables = extractDynamoDbTables(config);
-  const buckets = extractS3Buckets(config);
+  const dataConfig = loadServerlessConfig(serverlessDataPath);
+  const tables = [...extractDynamoDbTables(config), ...extractDynamoDbTables(dataConfig)];
+  const buckets = [...extractS3Buckets(config), ...extractS3Buckets(dataConfig)];
   const functionNames = listFunctionNames(config);
   const providerEnv = extractProviderEnvironment(config);
   const resourceNodeByEnvValue = buildResourceNodesByEnvValue(tables, buckets);
@@ -193,7 +208,8 @@ function renderMarkdown({
 }) {
   let body = "# サーバレス構成図（自動生成）\n\n";
   body +=
-    "このファイルは`backend/serverless.yml`のfunctions/resources定義、および各Lambda関数の" +
+    "このファイルは`backend/serverless.yml`・`backend/serverless-data.yml`の" +
+    "functions/resources定義、および各Lambda関数の" +
     "コード（環境変数参照・Polly呼び出しの検出）から`scripts/docs/generate-serverless-architecture.js`" +
     "によって自動生成される。手動で編集しないこと。再生成するには" +
     "`node scripts/docs/generate-serverless-architecture.js`を実行する" +

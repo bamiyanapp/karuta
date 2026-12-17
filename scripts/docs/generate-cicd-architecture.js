@@ -23,15 +23,33 @@ function normalizeNeeds(needs) {
   return Array.isArray(needs) ? needs : [needs];
 }
 
-// job定義の`if:`文字列から、このjobの実行有無を左右する`inputs.<name>`参照を抽出する。
-// `inputs.packages == ''`のような比較演算子つきの参照は、booleanのenable_*フラグとは
-// 性質が異なる（値の比較であり単純な有効/無効ではない）ため、別枠で保持する
-function extractInputConditions(ifCondition) {
+// job定義の`if:`文字列を、括弧の外側の`&&`で分割した条件の列にする。
+// `(!inputs.enable_path_filtering || inputs.packages != '' || ...)`のような
+// ORグループの中の条件は、単独ではjobの無効を意味しないため、
+// トップレベルのAND条件だけを有効/無効の判定に使う
+function splitTopLevelAnd(ifCondition) {
   if (typeof ifCondition !== "string") {
     return [];
   }
-  const matches = [...ifCondition.matchAll(/inputs\.(\w+)(\s*(?:==|!=)\s*'[^']*')?/g)];
-  return matches.map((m) => ({ name: m[1], comparison: m[2] ? m[2].trim() : null }));
+  const parts = [];
+  let depth = 0;
+  let current = "";
+  for (let i = 0; i < ifCondition.length; i++) {
+    const char = ifCondition[i];
+    if (char === "(") depth++;
+    if (char === ")") depth--;
+    if (depth === 0 && ifCondition.startsWith("&&", i)) {
+      parts.push(current.trim());
+      current = "";
+      i++;
+      continue;
+    }
+    current += char;
+  }
+  if (current.trim()) {
+    parts.push(current.trim());
+  }
+  return parts;
 }
 
 function extractJobs(workflow) {
@@ -39,7 +57,7 @@ function extractJobs(workflow) {
   return Object.entries(jobs).map(([name, def]) => ({
     name,
     needs: normalizeNeeds(def.needs),
-    conditions: extractInputConditions(def.if),
+    conditions: splitTopLevelAnd(def.if),
   }));
 }
 
@@ -56,25 +74,24 @@ function extractKarutaCiInputs(karutaWorkflow, reusableWorkflow) {
 }
 
 // このjobがkaruta固有の設定のもとで実際に有効かどうかを判定する。
-// 単純な`inputs.enable_xxx`条件（真偽値フラグ）はkarutaCiInputsの値で判定できるが、
-// `inputs.packages == ''`のような値比較条件は、resolvedInputs.packagesの実際の値と
-// 比較演算子を評価して判定する
+// トップレベルのAND条件のうち、単純な`inputs.enable_xxx`（真偽値フラグ、否定含む）と
+// `inputs.xxx == '値'`形式の比較だけをkarutaCiInputsの値で評価する。
+// `needs.*`・`github.*`参照やORグループ等、静的に決まらない条件は
+// 「無効とは判定しない」（有効扱い）とする
 function isJobEnabledForKaruta(job, karutaCiInputs) {
-  if (job.conditions.length === 0) {
+  return job.conditions.every((condition) => {
+    const flagMatch = condition.match(/^(!?)inputs\.(\w+)$/);
+    if (flagMatch) {
+      const value = Boolean(karutaCiInputs[flagMatch[2]]);
+      return flagMatch[1] === "!" ? !value : value;
+    }
+    const comparisonMatch = condition.match(/^inputs\.(\w+)\s*(==|!=)\s*'([^']*)'$/);
+    if (comparisonMatch) {
+      const value = karutaCiInputs[comparisonMatch[1]];
+      const actual = value === undefined || value === null ? "" : String(value);
+      return comparisonMatch[2] === "==" ? actual === comparisonMatch[3] : actual !== comparisonMatch[3];
+    }
     return true;
-  }
-  return job.conditions.every(({ name, comparison }) => {
-    const value = karutaCiInputs[name];
-    if (!comparison) {
-      return Boolean(value);
-    }
-    const match = comparison.match(/(==|!=)\s*'([^']*)'/);
-    if (!match) {
-      return true;
-    }
-    const [, operator, expected] = match;
-    const actual = value === undefined || value === null ? "" : String(value);
-    return operator === "==" ? actual === expected : actual !== expected;
   });
 }
 

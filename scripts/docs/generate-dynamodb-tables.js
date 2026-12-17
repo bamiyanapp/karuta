@@ -8,6 +8,8 @@ const { renderMermaidWithEmbed } = require("./mermaid-embed");
 
 const repoRoot = path.resolve(__dirname, "..", "..");
 const serverlessPath = path.join(repoRoot, "backend", "serverless.yml");
+// issue #1320でステートフルリソースはserverless-data.ymlへ分離されたため、両方を読む
+const serverlessDataPath = path.join(repoRoot, "backend", "serverless-data.yml");
 const outputPath = path.join(repoRoot, "docs", "generated", "dynamodb-tables.md");
 
 function renderKeySchema(keySchema) {
@@ -81,7 +83,8 @@ function renderErDiagram(tables) {
 function renderMarkdown(tables) {
   let body = "# DynamoDBテーブル定義書（自動生成）\n\n";
   body +=
-    "このファイルは`backend/serverless.yml`の`AWS::DynamoDB::Table`リソース定義から" +
+    "このファイルは`backend/serverless.yml`と`backend/serverless-data.yml`の" +
+    "`AWS::DynamoDB::Table`リソース定義から" +
     "`scripts/docs/generate-dynamodb-tables.js`によって自動生成される。手動で編集しないこと。" +
     "再生成するには`node scripts/docs/generate-dynamodb-tables.js`を実行する" +
     "（[issue #903](https://github.com/bamiyanapp/karuta/issues/903)）。\n\n" +
@@ -100,8 +103,9 @@ function renderMarkdown(tables) {
 }
 
 function main() {
-  const config = loadServerlessConfig(serverlessPath);
-  const tables = extractDynamoDbTables(config).sort((a, b) => a.tableName.localeCompare(b.tableName));
+  const tables = [serverlessPath, serverlessDataPath]
+    .flatMap((filePath) => extractDynamoDbTables(loadServerlessConfig(filePath)))
+    .sort((a, b) => a.tableName.localeCompare(b.tableName));
 
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, renderMarkdown(tables), "utf-8");
