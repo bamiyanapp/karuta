@@ -1,7 +1,12 @@
 [
   {
-    "version": "1.138.1",
+    "version": "1.138.2",
     "date": "2026/12/17",
+    "body": "### Bug Fixes\n\n* **infra:** OIDCの信頼ポリシーへenvironment:github-pagesを追加する ([#2622](https://github.com/bamiyanapp/karuta/issues/2622)) ([a7a82ab](https://github.com/bamiyanapp/karuta/commit/a7a82ab3b12226200ffad877707ba5659cbbab78)), closes [#2621](https://github.com/bamiyanapp/karuta/issues/2621)"
+  },
+  {
+    "version": "1.138.1",
+    "date": "2026/12/17 12:33",
     "body": "### Bug Fixes\n\n* docs生成器の追随漏れを直して再生成する ([#2614](https://github.com/bamiyanapp/karuta/issues/2614)) ([4323c99](https://github.com/bamiyanapp/karuta/commit/4323c993b2a616256b9f131f2fe44968bcba58dd))"
   },
   {
