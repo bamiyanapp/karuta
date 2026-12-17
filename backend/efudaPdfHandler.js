@@ -5,7 +5,7 @@ const { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand } = requ
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const { docClient } = require("./dynamoClient");
 const { resolveAllowedOrigin } = require("./cors");
-const { streamToBuffer } = require("./streamToBuffer");
+const { buffer: streamToBuffer } = require("node:stream/consumers");
 const { jsonResponse, badRequest, serverError } = require("./httpResponse");
 const { RATE_LIMITS, rejectIfIpLimitExceeded } = require("./rateLimit"); // issue #2188
 // @sparticuz/chromium・puppeteer-coreはESM専用パッケージ（"type": "module"）のため、

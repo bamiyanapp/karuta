@@ -10,7 +10,7 @@
 // RATE_LIMIT_TABLE_NAMEが未設定の環境（ローカル開発・テスト等）では、制限しない。
 
 const { DynamoDBClient, UpdateItemCommand } = require("@aws-sdk/client-dynamodb");
-const { rateLimitIdentifier, checkRateLimitFailOpen } = require("./dailyRateLimit.js"); // symlink先（dev-standards#1406）
+const { createRateLimiter } = require("./dailyRateLimit.js"); // symlink先（dev-standards#1406・#1834）
 const { tooManyRequests } = require("./httpResponse");
 
 const ddb = new DynamoDBClient({ region: "ap-northeast-1" });
@@ -35,28 +35,12 @@ const RATE_LIMITS = Object.freeze({
   opsAlertLine: { name: "ops-alert-line", global: 30 },
 });
 
-async function checkLimit({ identifier, limit }) {
-  const tableName = process.env.RATE_LIMIT_TABLE_NAME;
-  if (!tableName) return true;
-  return checkRateLimitFailOpen({
-    ddb,
-    UpdateItemCommand,
-    tableName,
-    keyAttribute: "limitKey",
-    identifier,
-    limit,
-  });
-}
-
-// 送信元IP単位の上限内なら true。上限に達していれば false（呼び出し側で429を返す）
-async function isWithinIpLimit(event, { name, ip }) {
-  return checkLimit({ identifier: rateLimitIdentifier(event, name), limit: ip });
-}
-
-// 全体の総量の上限内なら true
-async function isWithinGlobalLimit({ name, global }) {
-  return checkLimit({ identifier: `${name}#all`, limit: global });
-}
+const { isWithinIpLimit, isWithinGlobalLimit } = createRateLimiter({
+  ddb,
+  UpdateItemCommand,
+  tableName: () => process.env.RATE_LIMIT_TABLE_NAME,
+  keyAttribute: "limitKey",
+});
 
 // 送信元IP単位の上限を超えていれば、そのまま返す429応答を返す。上限内ならnull
 async function rejectIfIpLimitExceeded(event, allowedOrigin, limit) {

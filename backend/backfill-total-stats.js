@@ -1,5 +1,6 @@
-const { pagedScanBackfill } = require("./pagedScanBackfill");
-const { PHRASES_TABLE_NAME } = require("./dynamoClient");
+const { ScanCommand, UpdateCommand } = require("@aws-sdk/lib-dynamodb");
+const { pagedScanBackfill } = require("./pagedScanBackfill"); // symlink先（dev-standards#1833）
+const { docClient, PHRASES_TABLE_NAME } = require("./dynamoClient");
 
 // recordTimeを非アトミックな平均計算からDynamoDBのADDによる合計値（totalTime/totalDifficulty）
 // 加算方式に変更したことに伴い、既存アイテムのaverageTime/averageDifficulty（平均値）から
@@ -14,6 +15,9 @@ const { PHRASES_TABLE_NAME } = require("./dynamoClient");
 // 使い方: node backfill-total-stats.js
 async function backfillTotalStats() {
   return pagedScanBackfill({
+    ddb: docClient,
+    ScanCommand,
+    UpdateCommand,
     tableName: PHRASES_TABLE_NAME,
     shouldSkip: (item) => typeof item.totalTime === "number" && typeof item.totalDifficulty === "number",
     buildUpdate: (item) => {
