@@ -68,12 +68,21 @@ function collectEnvVarNames(functionBlock, calledHelperBlocks) {
   return [...new Set([...text.matchAll(/process\.env\.(\w+)/g)].map((m) => m[1]))];
 }
 
-// バケット名の`${aws:accountId}`（CloudFormation/Serverless Frameworkの疑似変数、
-// デプロイ時にしか実値が決まらないため静的には解決できない）を、`$`・`{`・`}`・`:`を
-// 含まない安全な表示用プレースホルダーに置き換える。これらの記号はノードラベル内で
-// Mermaidのパースエラーを引き起こす（実際にrender-mermaid-diagrams jobで発生）
+// バケット名の`${aws:accountId}`やテーブル名の`${sls:stage}`（CloudFormation/
+// Serverless Frameworkの疑似変数、デプロイ時にしか実値が決まらないため静的には
+// 解決できない）を、`$`・`{`・`}`・`:`を含まない安全な表示用プレースホルダーに
+// 置き換える。これらの記号はノードラベル内でMermaidのパースエラーを引き起こす
+// （実際にrender-mermaid-diagrams jobで発生）。プレースホルダーは変数式の最後の
+// セグメントを大文字化したもの（例: `${aws:accountId}`→`ACCOUNTID`、
+// `${sls:stage}`→`STAGE`）
 function sanitizeLabelText(text) {
-  return text.replace(/\$\{aws:accountId\}/g, "ACCOUNTID");
+  return text.replace(/\$\{([^}]*)\}/g, (_, expr) =>
+    expr
+      .split(":")
+      .pop()
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .toUpperCase()
+  );
 }
 
 function buildResourceNodesByEnvValue(tables, buckets) {
@@ -82,7 +91,10 @@ function buildResourceNodesByEnvValue(tables, buckets) {
   // 衝突してパースエラーになる（実際にrender-mermaid-diagrams jobで発生）ため、
   // 括弧を使わずラベルを組み立てる
   for (const table of tables) {
-    map.set(table.tableName, { id: `table_${sanitizeId(table.tableName)}`, label: `${table.tableName}<br/>DynamoDB` });
+    map.set(table.tableName, {
+      id: `table_${sanitizeId(table.tableName)}`,
+      label: `${sanitizeLabelText(table.tableName)}<br/>DynamoDB`,
+    });
   }
   for (const bucket of buckets) {
     map.set(bucket.bucketName, {

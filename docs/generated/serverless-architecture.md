@@ -37,7 +37,7 @@ graph LR
     judgeQuizRoomBuzz["judgeQuizRoomBuzz"]
     resetQuizRoomPoints["resetQuizRoomPoints"]
     closeQuizRoom["closeQuizRoom"]
-    table_karuta_rate_limit___sls_stage_[(karuta-rate-limit-${sls:stage}<br/>DynamoDB)]
+    table_karuta_rate_limit___sls_stage_[(karuta-rate-limit-STAGE<br/>DynamoDB)]
     table_karuta_phrases[(karuta-phrases<br/>DynamoDB)]
     table_karuta_comments[(karuta-comments<br/>DynamoDB)]
     table_karuta_polly_cache[(karuta-polly-cache<br/>DynamoDB)]
