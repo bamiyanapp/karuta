@@ -1,3 +1,9 @@
+## [1.138.1](https://github.com/bamiyanapp/karuta/compare/v1.138.0...v1.138.1) (2026-12-17)
+
+### Bug Fixes
+
+* docs生成器の追随漏れを直して再生成する ([#2614](https://github.com/bamiyanapp/karuta/issues/2614)) ([4323c99](https://github.com/bamiyanapp/karuta/commit/4323c993b2a616256b9f131f2fe44968bcba58dd))
+
 # [1.138.0](https://github.com/bamiyanapp/karuta/compare/v1.137.0...v1.138.0) (2026-12-17)
 
 ### Features
