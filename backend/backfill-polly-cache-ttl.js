@@ -1,5 +1,6 @@
-const { pagedScanBackfill } = require("./pagedScanBackfill");
-const { POLLY_CACHE_TABLE_NAME } = require("./dynamoClient");
+const { ScanCommand, UpdateCommand } = require("@aws-sdk/lib-dynamodb");
+const { pagedScanBackfill } = require("./pagedScanBackfill"); // symlink先（dev-standards#1833）
+const { docClient, POLLY_CACHE_TABLE_NAME } = require("./dynamoClient");
 
 const POLLY_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60; // 30日
 
@@ -10,6 +11,9 @@ const POLLY_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60; // 30日
 // 使い方: node backfill-polly-cache-ttl.js
 async function backfillPollyCacheTtl() {
   return pagedScanBackfill({
+    ddb: docClient,
+    ScanCommand,
+    UpdateCommand,
     tableName: POLLY_CACHE_TABLE_NAME,
     shouldSkip: (item) => typeof item.ttl === "number",
     buildUpdate: (item) => {

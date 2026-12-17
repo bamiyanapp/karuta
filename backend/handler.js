@@ -9,7 +9,7 @@ const { sendOpsAlert } = require("./opsAlertNotifier.js"); // symlink先（issue
 
 const { docClient } = require("./dynamoClient"); // 共有のDynamoDBクライアント（issue #2185）
 const { resolveAllowedOrigin } = require("./cors"); // issue #2185
-const { streamToBuffer } = require("./streamToBuffer"); // issue #2185
+const { buffer: streamToBuffer } = require("node:stream/consumers"); // issue #2185
 const pollyClient = new PollyClient({ region: "ap-northeast-1" });
 const crypto = require("crypto");
 
