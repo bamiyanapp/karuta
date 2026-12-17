@@ -12,7 +12,20 @@ yarn.lock
 dist/
 build/
 out/
-*/coverage/
+# */coverage/では2階層下（app/<name>/coverage/等）を捕捉できないため、深さを問わない形にする
+**/coverage/
+# TypeScriptのincrementalビルド情報
+*.tsbuildinfo
+
+# Serverless Framework / OSLSのパッケージ生成物
+.serverless/
+
+# Playwright・monocart・jscpdのレポート生成物
+playwright-report/
+test-results/
+monocart-report/
+e2e-screenshots/
+jscpd-report/
 
 # IDE
 .vscode/
@@ -30,6 +43,9 @@ Thumbs.db
 
 # commit skill が下書きに使う一時ファイル
 commit_msg*.txt
+
+# semantic-release: CI実行時にdev-standardsからコピーされる一時ファイル
+release-config.cjs
 # --- dev-standards managed: end ---
 
 # Capacitor（issue #2060）: ios/App/App/publicはnpx cap copy/syncで
