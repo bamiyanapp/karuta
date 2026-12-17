@@ -18,6 +18,8 @@ const { renderMermaidWithEmbed } = require("./mermaid-embed");
 
 const repoRoot = path.resolve(__dirname, "..", "..");
 const serverlessPath = path.join(repoRoot, "backend", "serverless.yml");
+// issue #1320でステートフルリソースはserverless-data.ymlへ分離されたため、両方を読む
+const serverlessDataPath = path.join(repoRoot, "backend", "serverless-data.yml");
 const outputPath = path.join(repoRoot, "docs", "generated", "serverless-architecture.md");
 
 function sanitizeId(label) {
@@ -95,8 +97,9 @@ function main() {
   const config = loadServerlessConfig(serverlessPath);
   const httpRoutes = extractHttpApiRoutes(config);
   const websocketRoutes = extractWebsocketRoutes(config);
-  const tables = extractDynamoDbTables(config);
-  const buckets = extractS3Buckets(config);
+  const dataConfig = loadServerlessConfig(serverlessDataPath);
+  const tables = [...extractDynamoDbTables(config), ...extractDynamoDbTables(dataConfig)];
+  const buckets = [...extractS3Buckets(config), ...extractS3Buckets(dataConfig)];
   const functionNames = listFunctionNames(config);
   const providerEnv = extractProviderEnvironment(config);
   const resourceNodeByEnvValue = buildResourceNodesByEnvValue(tables, buckets);
@@ -193,7 +196,8 @@ function renderMarkdown({
 }) {
   let body = "# サーバレス構成図（自動生成）\n\n";
   body +=
-    "このファイルは`backend/serverless.yml`のfunctions/resources定義、および各Lambda関数の" +
+    "このファイルは`backend/serverless.yml`・`backend/serverless-data.yml`の" +
+    "functions/resources定義、および各Lambda関数の" +
     "コード（環境変数参照・Polly呼び出しの検出）から`scripts/docs/generate-serverless-architecture.js`" +
     "によって自動生成される。手動で編集しないこと。再生成するには" +
     "`node scripts/docs/generate-serverless-architecture.js`を実行する" +
