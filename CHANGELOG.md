@@ -1,3 +1,9 @@
+## [1.138.2](https://github.com/bamiyanapp/karuta/compare/v1.138.1...v1.138.2) (2026-12-17)
+
+### Bug Fixes
+
+* **infra:** OIDCの信頼ポリシーへenvironment:github-pagesを追加する ([#2622](https://github.com/bamiyanapp/karuta/issues/2622)) ([a7a82ab](https://github.com/bamiyanapp/karuta/commit/a7a82ab3b12226200ffad877707ba5659cbbab78)), closes [#2621](https://github.com/bamiyanapp/karuta/issues/2621)
+
 ## [1.138.1](https://github.com/bamiyanapp/karuta/compare/v1.138.0...v1.138.1) (2026-12-17)
 
 ### Bug Fixes
