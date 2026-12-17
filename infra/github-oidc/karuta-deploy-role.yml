@@ -20,9 +20,13 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
               # 呼び出し元リポジトリのmainブランチに限定する。ブランチを限定しないと、
-              # 任意のPRブランチから、このロールを引き受けられる
+              # 任意のPRブランチから、このロールを引き受けられる。
+              # environmentを使うjob（cd.ymlのgithub-pages）は、subがブランチではなく
+              # environmentの値になるため、その環境も許可する（issue #2621）
               StringLike:
-                token.actions.githubusercontent.com:sub: repo:bamiyanapp/karuta:ref:refs/heads/main
+                token.actions.githubusercontent.com:sub:
+                  - repo:bamiyanapp/karuta:ref:refs/heads/main
+                  - repo:bamiyanapp/karuta:environment:github-pages
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/AWSCloudFormationFullAccess
         - arn:aws:iam::aws:policy/AWSLambda_FullAccess
