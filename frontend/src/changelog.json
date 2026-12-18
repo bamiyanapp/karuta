@@ -1,12 +1,17 @@
 [
   {
+    "version": "1.138.3",
+    "date": "2026/12/18",
+    "body": "### Performance Improvements\n\n* **frontend:** Bootstrapを部分読み込みにしてCSSを削減する（[#2186](https://github.com/bamiyanapp/karuta/issues/2186)、[#2608](https://github.com/bamiyanapp/karuta/issues/2608)の最新main載せ替え） ([a9f332b](https://github.com/bamiyanapp/karuta/commit/a9f332bcfec67008230ab4aff109ec8a5c2d64ff))"
+  },
+  {
     "version": "1.138.2",
-    "date": "2026/12/17",
+    "date": "2026/12/17 14:19",
     "body": "### Bug Fixes\n\n* **infra:** OIDCの信頼ポリシーへenvironment:github-pagesを追加する ([#2622](https://github.com/bamiyanapp/karuta/issues/2622)) ([a7a82ab](https://github.com/bamiyanapp/karuta/commit/a7a82ab3b12226200ffad877707ba5659cbbab78)), closes [#2621](https://github.com/bamiyanapp/karuta/issues/2621)"
   },
   {
     "version": "1.138.2",
-    "date": "2026/12/17",
+    "date": "2026/12/17 14:19",
     "body": "### Bug Fixes\n\n* **infra:** OIDCの信頼ポリシーへenvironment:github-pagesを追加する ([#2622](https://github.com/bamiyanapp/karuta/issues/2622)) ([a7a82ab](https://github.com/bamiyanapp/karuta/commit/a7a82ab3b12226200ffad877707ba5659cbbab78)), closes [#2621](https://github.com/bamiyanapp/karuta/issues/2621)"
   },
   {

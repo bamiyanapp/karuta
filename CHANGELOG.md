@@ -1,3 +1,9 @@
+## [1.138.3](https://github.com/bamiyanapp/karuta/compare/v1.138.2...v1.138.3) (2026-12-18)
+
+### Performance Improvements
+
+* **frontend:** Bootstrapを部分読み込みにしてCSSを削減する（[#2186](https://github.com/bamiyanapp/karuta/issues/2186)、[#2608](https://github.com/bamiyanapp/karuta/issues/2608)の最新main載せ替え） ([a9f332b](https://github.com/bamiyanapp/karuta/commit/a9f332bcfec67008230ab4aff109ec8a5c2d64ff))
+
 ## [1.138.2](https://github.com/bamiyanapp/karuta/compare/v1.138.1...v1.138.2) (2026-12-17)
 
 ### Bug Fixes
