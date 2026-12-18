@@ -215,14 +215,15 @@ describe('useQuizRoomAdmin (via App)', () => {
 
     // ルーム情報表示は別画面への遷移になった（issue #547）。通常のゲーム画面からは離れる
     fireEvent.click(screen.getByText('ルーム情報を表示（クイズ大会モード）'));
-    expect(screen.getByText('ABC123')).toBeInTheDocument();
+    // 遷移先は非同期に描画されるため、同期取得だと負荷時に読み込み中表示のまま失敗する
+    expect(await screen.findByText('ABC123')).toBeInTheDocument();
     expect(screen.queryByText('次の札')).not.toBeInTheDocument();
 
     // 「戻る」で通常のゲーム画面に戻る。WebSocket接続はApp自体がview遷移で
     // アンマウントされないため、この間も同じインスタンスのまま維持されている
     fireEvent.click(screen.getByText('← 戻る'));
+    expect(await screen.findByText('次の札')).toBeInTheDocument();
     expect(screen.queryByText('ABC123')).not.toBeInTheDocument();
-    expect(screen.getByText('次の札')).toBeInTheDocument();
     expect(MockWebSocket.instances).toHaveLength(1);
 
     act(() => {
