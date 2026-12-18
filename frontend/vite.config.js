@@ -48,6 +48,14 @@ export default defineConfig({
     }),
   ],
   base: "./",
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // Bootstrap 5.3のSCSSは@import前提のため、Dart Sassの非推奨警告を抑える
+        silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function'],
+      },
+    },
+  },
   // issue #2189: E2Eは`npm run preview`のサーバーに対して実行されるため、本番と同じCSPをここにも付け、
   // E2Eが本番と同じ制約で動くようにする（違反はe2e/cspGuard.jsがテストの失敗にする）。
   // ローカルのテストサーバーへ接続するためのlocalhostだけを、本番に足す
