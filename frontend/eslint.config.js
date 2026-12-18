@@ -14,7 +14,10 @@ export default defineConfig([
   globalIgnores(['dist', 'src/changelog.json', 'coverage', 'ios',
     // dev-standards共有物のsymlink。sonarjsに違反する書き方が残っており（dev-standards#1554）、
     // 修正を取り込んだら、この除外を外す
-    'e2e/cspWatcher.js']),
+    'e2e/cspWatcher.js',
+    // dev-standards共有物のsymlink。入れ子テンプレートリテラル（sonarjs/no-nested-template-literals）
+    // が残る版をsubmoduleで参照している。修正済みのdev-standardsを取り込んだら、この除外を外す
+    'playwright.config.base.js']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
