@@ -50,6 +50,7 @@
     "globals": "^17.0.0",
     "jsdom": "^30.0.0",
     "monocart-reporter": "^2.12.2",
+    "sass": "^1.109.0",
     "stylelint": "^18.0.0",
     "stylelint-config-standard": "^41.0.0",
     "typescript": "^7.0.2",
