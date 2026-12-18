@@ -85,6 +85,26 @@ export default defineConfig({
     // setupTests.js で waitFor 系のデフォルトタイムアウトを底上げしているため、
     // 個別に timeout を指定していないテストが vitest 側の既定値(5000ms)で
     // 先に打ち切られないよう、テスト自体のタイムアウトも合わせて底上げする。
+    // カバレッジ計測対象を明示する。includeが無いと、テストから読み込まれない
+    // ファイルが集計から消え、カバレッジが高く見えてしまう（モダナイズ観点）
+    coverage: {
+      include: ['src/**/*.{js,jsx}'],
+      exclude: [
+        'src/**/*.test.{js,jsx}',
+        'src/main.jsx',
+        'src/setupTests.js',
+        // dev-standards共有物のsymlinkは、dev-standards側でテストしている
+        'src/components/ConfirmDialog.jsx',
+        'src/components/NotificationProvider.jsx',
+        'src/formatBuildTime.js',
+        'src/hooks/useAutoRefresh.js',
+        'src/hooks/useLocalStorageState.js',
+        'src/hooks/useSessionStorageState.js',
+        'src/hooks/useValueChange.js',
+        'src/hooks/useWakeLock.js',
+        'src/api/apiClient.js',
+      ],
+    },
     testTimeout: 10000,
     // App*.test.jsx（App.test.jsxを画面ごとに分割したもの）は実タイマー（Audio再生・カード表示アニメーション等）に依存しており、
     // CIランナーの負荷次第でwaitForのタイムアウトに稀に抵触することがある
