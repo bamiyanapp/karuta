@@ -5,7 +5,10 @@ const n = require("eslint-plugin-n");
 
 module.exports = [
   {
-    ignores: ["coverage/**", "node_modules/**"],
+    // pagedScanBackfill.jsはdev-standards共有物のsymlink。複雑度（complexity・
+    // sonarjs/cognitive-complexity）が上限15を超える版をsubmoduleで参照しているため、
+    // 修正済みのdev-standardsを取り込むまで除外する（取り込んだら、この除外を外す）
+    ignores: ["coverage/**", "node_modules/**", "pagedScanBackfill.js"],
   },
   js.configs.recommended,
   {
