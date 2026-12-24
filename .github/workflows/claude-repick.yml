@@ -1,0 +1,21 @@
+name: Claude Repick
+
+# issue #2723。上限で待機したイシューを、自動で拾い直す。
+# 中身は、dev-standardsの共通workflow（reusable-claude-repick.yml）。付け直しのきっかけを作るだけで、
+# 上限の判定は、着手側（claude-pickup.yml）が行う。
+# 日本時間の9時台〜21時台に、毎時17分に動く。1回に1件を拾う。BOT_TOKEN が未登録のときは、何もしない
+on:
+  schedule:
+    - cron: "17 0-12 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  repick:
+    permissions:
+      issues: read
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.237.0
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

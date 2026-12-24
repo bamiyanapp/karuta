@@ -46,6 +46,9 @@ jobs:
       backend_dir: backend
       node_version: "26" # backend Lambdaランタイムnodejs26.x（issue #609）・CD（issue #610）と統一する
       enable_e2e_test: true
+      # issue #2723。PRの自動マージの後に、claude-repick.ymlを起動する。マージが終わるたびに、待機したイシューの次の1件が拾われる
+      # （GITHUB_TOKENによるマージでは、on: pushなどが起動しないため、共通版が、BOT_TOKENでworkflow_dispatchする）
+      post_merge_workflows: claude-repick.yml
       enable_standards_check: true
       workspaces: true # npm workspaces構成（issue #608）。依存インストールをリポジトリルートで一括実行する
       # frontend/backendいずれか一方のみの変更時、対象外パッケージのfrontend-test・
