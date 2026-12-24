@@ -1,0 +1,267 @@
+diff --git a/.github/workflows/cleanup-branches.yml b/.github/workflows/cleanup-branches.yml
+index e240d1b..6a51276 100644
+--- a/.github/workflows/cleanup-branches.yml
++++ b/.github/workflows/cleanup-branches.yml
+@@ -8,7 +8,11 @@ run-name: Cleanup Branches (manual, dry_run=${{ inputs.dry_run }})
+ #   A. 閉じた（マージ・クローズ済みの）PRのheadだったブランチ
+ #   B. 既定ブランチへ完全にマージ済み（ahead_by == 0）のブランチ
+ # 残すもの: 既定ブランチ・保護されたブランチ・開いているPRのhead・keep_regexに一致するブランチ。
+-# 上の条件に当たらない未マージのブランチ（データ用のe2e-screenshots等）は、「要確認」として一覧に出すだけ
++# 上の条件に当たらない未マージのブランチ（データ用のe2e-screenshots等）は、「要確認」として一覧に出すだけ。
++#
++# 判定ロジックはscripts/stale-branches.js（テスト付き）に一本化する（PR #2609で
++# 追加されたが、このworkflowのbash実装と二重になっていた）。このworkflowは
++# gh CLIで一覧を集めて入力JSONへ変換し、判定スクリプトを呼ぶだけにする
+ on:
+   workflow_dispatch:
+     inputs:
+@@ -21,20 +25,35 @@ on:
+         type: string
+         default: '^(claude/dev-efficiency-improvements-.*|e2e-screenshots|docs-diagrams.*|gh-pages|release|chore/release-.*)$'
+ 
++# issue #2579: zizmorのexcessive-permissions。workflow全体は読み取りだけにし、
++# ブランチ削除に要る書き込み権限は、必要なjobだけに付ける
+ permissions:
+-  contents: write
+-  pull-requests: read
++  contents: read
+ 
+ jobs:
+   cleanup:
++    permissions:
++      contents: write
++      pull-requests: read
+     name: "不要なブランチを一覧にして、削除する"
+     runs-on: ubuntu-latest
+     env:
+       GH_TOKEN: ${{ github.token }}
++      GH_REPO: ${{ github.repository }}
+       REPO: ${{ github.repository }}
+       DRY_RUN: ${{ inputs.dry_run }}
+       KEEP_REGEX: ${{ inputs.keep_regex }}
+     steps:
++      - name: チェックアウトする
++        uses: actions/checkout@v7
++        with:
++          persist-credentials: false
++
++      - name: Node.jsをセットアップする
++        uses: actions/setup-node@v7
++        with:
++          node-version: 26
++
+       - name: 候補を一覧にして、削除する
+         run: |
+           set -eu -o pipefail
+@@ -44,44 +63,26 @@ jobs:
+           gh pr list --repo "$REPO" --state closed --limit 3000 --json headRefName --jq '.[].headRefName' | sort -u > closed-heads.txt
+           echo "ブランチ総数: $(wc -l < branches.tsv)、開いているPR: $(wc -l < open-heads.txt)、閉じたPRのhead: $(wc -l < closed-heads.txt)"
+ 
+-          : > delete.txt; : > review.txt; : > keep.txt
++          # compare（ahead_by）は、判定に必要なブランチだけに実行する。
++          # 既定・保護・keep_regex一致・PRのheadは、ahead_byなしでも判定が
++          # 決まるため、API呼び出しを省く。取得に失敗した場合は空にして
++          # 「要確認」へ回す（誤って削除候補にしない）
++          : > ahead.tsv
+           while IFS=$'\t' read -r name protected; do
+-            if [ "$name" = "$DEFAULT" ] || [ "$protected" = "true" ]; then echo "$name	既定ブランチ・保護" >> keep.txt; continue; fi
+-            if grep -qxF -- "$name" open-heads.txt; then echo "$name	開いているPRのhead" >> keep.txt; continue; fi
+-            if [[ "$name" =~ $KEEP_REGEX ]]; then echo "$name	keep_regexに一致" >> keep.txt; continue; fi
+-            if grep -qxF -- "$name" closed-heads.txt; then echo "$name	閉じたPRのhead" >> delete.txt; continue; fi
+-            ahead=$(gh api "repos/$REPO/compare/$DEFAULT...$name" --jq .ahead_by 2>/dev/null </dev/null || echo "?")
+-            if [ "$ahead" = "0" ]; then echo "$name	既定ブランチへマージ済み" >> delete.txt; else echo "$name	未マージ（ahead=$ahead、PRなし）" >> review.txt; fi
++            if [ "$name" = "$DEFAULT" ] || [ "$protected" = "true" ]; then continue; fi
++            if [[ "$name" =~ $KEEP_REGEX ]]; then continue; fi
++            if grep -qxF -- "$name" open-heads.txt; then continue; fi
++            if grep -qxF -- "$name" closed-heads.txt; then continue; fi
++            ahead=$(gh api "repos/$REPO/compare/$DEFAULT...$name" --jq .ahead_by 2>/dev/null </dev/null || echo "")
++            printf '%s\t%s\n' "$name" "$ahead" >> ahead.tsv
+           done < branches.tsv
+ 
+-          {
+-            echo "## 削除する候補（$(wc -l < delete.txt)本）"
+-            echo ""
+-            echo "| ブランチ | 理由 |"; echo "| --- | --- |"
+-            awk -F'\t' '{printf "| `%s` | %s |\n", $1, $2}' delete.txt
+-            echo ""
+-            echo "## 要確認（未マージで、PRも無い。削除しない。$(wc -l < review.txt)本）"
+-            echo ""
+-            echo "| ブランチ | 状態 |"; echo "| --- | --- |"
+-            awk -F'\t' '{printf "| `%s` | %s |\n", $1, $2}' review.txt
+-            echo ""
+-            echo "## 残すもの（$(wc -l < keep.txt)本）"
+-            echo ""
+-            echo "| ブランチ | 理由 |"; echo "| --- | --- |"
+-            awk -F'\t' '{printf "| `%s` | %s |\n", $1, $2}' keep.txt
+-          } | tee -a "$GITHUB_STEP_SUMMARY"
++          node scripts/stale-branches-input.js "$DEFAULT" \
++            branches.tsv open-heads.txt closed-heads.txt ahead.tsv > input.json
+ 
+           if [ "$DRY_RUN" = "true" ]; then
++            node scripts/stale-branches.js < input.json | tee -a "$GITHUB_STEP_SUMMARY"
+             echo "dry_runのため、削除しない。削除するには、dry_run: false で再実行する"
+-            exit 0
++          else
++            node scripts/stale-branches.js --execute < input.json | tee -a "$GITHUB_STEP_SUMMARY"
+           fi
+-
+-          deleted=0; failed=0
+-          while IFS=$'\t' read -r name _; do
+-            if gh api -X DELETE "repos/$REPO/git/refs/heads/$name" >/dev/null 2>&1; then
+-              deleted=$((deleted + 1))
+-            else
+-              failed=$((failed + 1)); echo "削除に失敗: $name"
+-            fi
+-          done < delete.txt
+-          echo "削除した: ${deleted}本、失敗: ${failed}本" | tee -a "$GITHUB_STEP_SUMMARY"
+diff --git a/scripts/stale-branches-input.js b/scripts/stale-branches-input.js
+new file mode 100644
+index 0000000..4496750
+--- /dev/null
++++ b/scripts/stale-branches-input.js
+@@ -0,0 +1,78 @@
++#!/usr/bin/env node
++"use strict";
++
++// issue #2442: cleanup-branches.ymlがgh CLIで集めた一覧（TSV・1行1件）を、
++// scripts/stale-branches.jsの入力JSONへ変換する。判定ロジック自体は
++// stale-branches.jsに一本化し、workflow側のbashに重複させないための変換部。
++//
++// 使い方:
++//   node scripts/stale-branches-input.js <defaultBranch> \
++//     branches.tsv open-heads.txt closed-heads.txt ahead.tsv
++//   branches.tsv: "<ブランチ名>\t<protected(true/false)>" の行
++//   open-heads.txt / closed-heads.txt: PRのheadブランチ名（1行1件）
++//   ahead.tsv: "<ブランチ名>\t<ahead_by（不明なら空）>" の行。
++//     compareを実行しなかったブランチは行自体が無く、aheadByはnullになる
++//     （stale-branches.js側で「要確認」へ回り、誤って削除候補にならない）
++
++function parseBranchesTsv(text) {
++  return text
++    .split("\n")
++    .filter((line) => line.trim() !== "")
++    .map((line) => {
++      const [name, protectedFlag] = line.split("\t");
++      return { name, protected: protectedFlag === "true" };
++    });
++}
++
++function parseLines(text) {
++  return text.split("\n").filter((line) => line.trim() !== "");
++}
++
++function parseAheadTsv(text) {
++  const aheadByName = new Map();
++  for (const line of parseLines(text)) {
++    const [name, ahead] = line.split("\t");
++    const value = Number.parseInt(ahead, 10);
++    aheadByName.set(name, Number.isNaN(value) ? null : value);
++  }
++  return aheadByName;
++}
++
++function buildInput({ defaultBranch, branches, openHeads, closedHeads, aheadByName }) {
++  return {
++    defaultBranch,
++    branches: branches.map((branch) => ({
++      ...branch,
++      aheadBy: aheadByName.has(branch.name) ? aheadByName.get(branch.name) : null,
++    })),
++    pullRequests: [
++      ...openHeads.map((headRef) => ({ headRef, state: "open" })),
++      ...closedHeads.map((headRef) => ({ headRef, state: "closed" })),
++    ],
++  };
++}
++
++function main() {
++  const fs = require("node:fs");
++  const [defaultBranch, branchesPath, openPath, closedPath, aheadPath] =
++    process.argv.slice(2);
++  if (!defaultBranch || !branchesPath || !openPath || !closedPath || !aheadPath) {
++    throw new Error(
++      "使い方: node scripts/stale-branches-input.js <defaultBranch> branches.tsv open-heads.txt closed-heads.txt ahead.tsv"
++    );
++  }
++  const input = buildInput({
++    defaultBranch,
++    branches: parseBranchesTsv(fs.readFileSync(branchesPath, "utf-8")),
++    openHeads: parseLines(fs.readFileSync(openPath, "utf-8")),
++    closedHeads: parseLines(fs.readFileSync(closedPath, "utf-8")),
++    aheadByName: parseAheadTsv(fs.readFileSync(aheadPath, "utf-8")),
++  });
++  console.log(JSON.stringify(input));
++}
++
++if (require.main === module) {
++  main();
++}
++
++module.exports = { parseBranchesTsv, parseLines, parseAheadTsv, buildInput };
+diff --git a/scripts/stale-branches-input.test.js b/scripts/stale-branches-input.test.js
+new file mode 100644
+index 0000000..97113f2
+--- /dev/null
++++ b/scripts/stale-branches-input.test.js
+@@ -0,0 +1,61 @@
++"use strict";
++
++// issue #2442: workflowが集めた一覧から判定スクリプトの入力JSONを作る変換の
++// テスト。実行: node --test scripts/stale-branches-input.test.js
++const { describe, it } = require("node:test");
++const assert = require("node:assert/strict");
++const {
++  parseBranchesTsv,
++  parseAheadTsv,
++  buildInput,
++} = require("./stale-branches-input.js");
++const { classifyBranches } = require("./stale-branches.js");
++
++describe("parseBranchesTsv / parseAheadTsv", () => {
++  it("protectedフラグとahead_byを変換し、不明なaheadはnullにする", () => {
++    assert.deepEqual(parseBranchesTsv("main\ttrue\nfeature/x\tfalse\n"), [
++      { name: "main", protected: true },
++      { name: "feature/x", protected: false },
++    ]);
++    const ahead = parseAheadTsv("feature/x\t0\nfeature/y\t\n");
++    assert.equal(ahead.get("feature/x"), 0);
++    assert.equal(ahead.get("feature/y"), null);
++  });
++});
++
++describe("buildInput", () => {
++  it("compare未実行のブランチはaheadByがnullになり、削除候補にならない", () => {
++    const input = buildInput({
++      defaultBranch: "main",
++      branches: [
++        { name: "feature/done", protected: false },
++        { name: "feature/unknown", protected: false },
++        { name: "feature/merged", protected: false },
++      ],
++      openHeads: [],
++      closedHeads: ["feature/done"],
++      aheadByName: new Map([["feature/merged", 0]]),
++    });
++    const rows = classifyBranches({ ...input, keepRegex: "^claude/" });
++    assert.deepEqual(
++      rows.map((r) => [r.name, r.action]),
++      [
++        ["feature/done", "delete"],
++        ["feature/unknown", "review"],
++        ["feature/merged", "delete"],
++      ]
++    );
++  });
++
++  it("開いているPRのheadは、閉じたPRのheadでもあっても残す", () => {
++    const input = buildInput({
++      defaultBranch: "main",
++      branches: [{ name: "feature/wip", protected: false }],
++      openHeads: ["feature/wip"],
++      closedHeads: ["feature/wip"],
++      aheadByName: new Map(),
++    });
++    const [row] = classifyBranches({ ...input, keepRegex: "^claude/" });
++    assert.equal(row.action, "keep");
++  });
++});
