@@ -1,7 +1,12 @@
 [
   {
+    "version": "1.139.0",
+    "date": "2026/12/24",
+    "body": "### Features\n\n* **ci:** Claude自動着手（ready-for-auto・[@claude](https://github.com/claude)）を導入する ([#2724](https://github.com/bamiyanapp/karuta/issues/2724)) ([5750f3d](https://github.com/bamiyanapp/karuta/commit/5750f3dbdf97038dd10999b50e28e53aac7a98c0)), closes [#2723](https://github.com/bamiyanapp/karuta/issues/2723)"
+  },
+  {
     "version": "1.138.3",
-    "date": "2026/12/18",
+    "date": "2026/12/18 11:16",
     "body": "### Performance Improvements\n\n* **frontend:** Bootstrapを部分読み込みにしてCSSを削減する（[#2186](https://github.com/bamiyanapp/karuta/issues/2186)、[#2608](https://github.com/bamiyanapp/karuta/issues/2608)の最新main載せ替え） ([a9f332b](https://github.com/bamiyanapp/karuta/commit/a9f332bcfec67008230ab4aff109ec8a5c2d64ff))"
   },
   {

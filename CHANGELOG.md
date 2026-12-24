@@ -1,3 +1,9 @@
+# [1.139.0](https://github.com/bamiyanapp/karuta/compare/v1.138.3...v1.139.0) (2026-12-24)
+
+### Features
+
+* **ci:** Claude自動着手（ready-for-auto・[@claude](https://github.com/claude)）を導入する ([#2724](https://github.com/bamiyanapp/karuta/issues/2724)) ([5750f3d](https://github.com/bamiyanapp/karuta/commit/5750f3dbdf97038dd10999b50e28e53aac7a98c0)), closes [#2723](https://github.com/bamiyanapp/karuta/issues/2723)
+
 ## [1.138.3](https://github.com/bamiyanapp/karuta/compare/v1.138.2...v1.138.3) (2026-12-18)
 
 ### Performance Improvements
