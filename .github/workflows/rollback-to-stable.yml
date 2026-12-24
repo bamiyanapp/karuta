@@ -76,7 +76,7 @@ jobs:
       contents: read
       id-token: write
     needs: resolve
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-rollback-to-stable.yml@v2.237.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-rollback-to-stable.yml@v2.240.0
     with:
       kvs_arn: ${{ needs.resolve.outputs.kvs_arn }}
       kvs_key: force_stable
