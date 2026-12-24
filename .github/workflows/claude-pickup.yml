@@ -22,7 +22,7 @@ jobs:
       issues: write
       id-token: write
       actions: write
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.242.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.251.0
     with:
       node_version: "26"
       setup_command: npm ci
