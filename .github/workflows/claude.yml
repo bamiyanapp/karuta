@@ -1,0 +1,33 @@
+name: Claude
+
+# issue #2723。コメントの先頭の「@claude」に、Claudeが応答・実装する。
+# 中身は、dev-standardsの共通workflow（reusable-claude.yml）。起動できる人・認証・費用の上限は、
+# dev-standards/docs/claude-code-github-actions.md を参照
+on:
+  issue_comment: # zizmor: ignore[dangerous-triggers] 起動できる人を、OWNER・MEMBER・COLLABORATORに絞っている（共通版）
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+# issue #2579の方針: workflow全体は読み取りだけにし、書き込みは、必要なjobだけに付ける
+permissions:
+  contents: read
+
+jobs:
+  claude:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.237.0
+    with:
+      node_version: "26"
+      setup_command: npm ci
+      check_tools: Bash(npm run lint --workspace=frontend:*),Bash(npm run lint --workspace=backend:*),Bash(npm test --workspace=frontend:*),Bash(npm test --workspace=backend:*),Bash(npm run build --workspace=frontend:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

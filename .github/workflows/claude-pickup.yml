@@ -1,0 +1,32 @@
+name: Claude Pickup
+
+# issue #2723。ラベル ready-for-auto が付いたイシューへ、Claudeが自動で着手し、PRまで作る。
+# 中身は、dev-standardsの共通workflow（reusable-claude-pickup.yml）。着手してよい条件と上限は、共通版が見る
+# （リポジトリの管理者が付け、投稿者と同じ人のイシューだけ。同時に1件・1日100件まで）。
+# 認証情報が未登録のときは、着手せず、理由を実行の記録に残す。
+# 承認とマージは、Claudeがしない。作られたPRは、既存のCIと、人の承認を通る
+on:
+  issues: # zizmor: ignore[dangerous-triggers] 着手してよい人は、共通版が、書き込み権限で絞る
+    types: [labeled]
+
+# issue #2579の方針: workflow全体は読み取りだけにし、書き込みは、必要なjobだけに付ける
+permissions:
+  contents: read
+
+jobs:
+  pickup:
+    # actions: write は、着手が終わるたびに、次の待機分の拾い直し（claude-repick.yml）を起動するために要る
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: write
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.237.0
+    with:
+      node_version: "26"
+      setup_command: npm ci
+      check_tools: Bash(npm run lint --workspace=frontend:*),Bash(npm run lint --workspace=backend:*),Bash(npm test --workspace=frontend:*),Bash(npm test --workspace=backend:*),Bash(npm run build --workspace=frontend:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
