@@ -1,0 +1,47 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 44152d8..5aadf82 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -233,6 +233,12 @@ jobs:
+       # クローズする（dev-standards#746 Phase 1、issue #1459）。PR #1458で本来クローズ
+       # されるべきPRが残っていたのは、本フラグ自体が未設定だったため
+       enable_dependency_risk_auto_close: true
++      # 自動マージは本人・claude[bot]・Renovate・github-actionsに限る（dev-standards#1870・#2180）。
++      # workflow・インフラ/IAM・認証/認可（v2.251.3以降の既定、#2193）・CSP・DB移行・`risk: high`は
++      # 作成者によらず警告・Job Summary・PRコメントを残して正常終了し、手動確認になる。
++      # 前提: 参照タグがv2.251.1未満だと未知入力でCIが起動失敗するため、Renovateで
++      # v2.251.3以降へ更新された後にこの変更を適用すること
++      auto_merge_allowed_authors: "bamiyanapp,claude[bot],renovate[bot],github-actions[bot]"
+     secrets:
+       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+ 
+diff --git a/.github/workflows/merge-on-approval.yml b/.github/workflows/merge-on-approval.yml
+new file mode 100644
+index 0000000..2494e08
+--- /dev/null
++++ b/.github/workflows/merge-on-approval.yml
+@@ -0,0 +1,24 @@
++name: Merge On Approval
++
++# 承認（コードオーナー等の必須レビュー）をきっかけに、CIが通ったPRを自動でマージする。
++# reusable-ci.ymlのmerge jobが承認待ち・人の確認待ちで残したPRが対象になる。
++# 詳細は、dev-standardsのreusable-merge-on-approval.ymlを参照する。
++on:
++  pull_request_review:
++    types: [submitted]
++
++permissions:
++  contents: read
++
++jobs:
++  merge:
++    if: github.event.review.state == 'approved'
++    permissions:
++      contents: write
++      pull-requests: write
++      checks: read
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-merge-on-approval.yml@v2.251.3
++    with:
++      self_ref: v2.251.3
++    secrets:
++      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
