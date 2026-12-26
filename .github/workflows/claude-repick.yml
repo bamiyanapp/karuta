@@ -16,6 +16,6 @@ jobs:
   repick:
     permissions:
       issues: read
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.251.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.273.0
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
