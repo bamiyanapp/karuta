@@ -1,7 +1,12 @@
 [
   {
+    "version": "1.139.1",
+    "date": "2026/12/27",
+    "body": "### Performance Improvements\n\n* **frontend:** 準備完了画面の画像WebP化パッチをpendingに追加する（[#2186](https://github.com/bamiyanapp/karuta/issues/2186)） ([#2742](https://github.com/bamiyanapp/karuta/issues/2742)) ([8fe8161](https://github.com/bamiyanapp/karuta/commit/8fe81611ce5dd7bb9bba040687e4c385cb9cf0f7))"
+  },
+  {
     "version": "1.139.0",
-    "date": "2026/12/24",
+    "date": "2026/12/24 08:11",
     "body": "### Features\n\n* **ci:** Claude自動着手（ready-for-auto・[@claude](https://github.com/claude)）を導入する ([#2724](https://github.com/bamiyanapp/karuta/issues/2724)) ([5750f3d](https://github.com/bamiyanapp/karuta/commit/5750f3dbdf97038dd10999b50e28e53aac7a98c0)), closes [#2723](https://github.com/bamiyanapp/karuta/issues/2723)"
   },
   {

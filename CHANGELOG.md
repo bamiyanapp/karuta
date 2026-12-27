@@ -1,3 +1,9 @@
+## [1.139.1](https://github.com/bamiyanapp/karuta/compare/v1.139.0...v1.139.1) (2026-12-27)
+
+### Performance Improvements
+
+* **frontend:** 準備完了画面の画像WebP化パッチをpendingに追加する（[#2186](https://github.com/bamiyanapp/karuta/issues/2186)） ([#2742](https://github.com/bamiyanapp/karuta/issues/2742)) ([8fe8161](https://github.com/bamiyanapp/karuta/commit/8fe81611ce5dd7bb9bba040687e4c385cb9cf0f7))
+
 # [1.139.0](https://github.com/bamiyanapp/karuta/compare/v1.138.3...v1.139.0) (2026-12-24)
 
 ### Features
