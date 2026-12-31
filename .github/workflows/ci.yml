@@ -156,10 +156,7 @@ jobs:
       # になる問題（bamiyanapp/dev-standards#880）はdev-standards側で修正済み
       # （絶対URL化、PR #883）のため、.claude/skills/配下も対象に含める
       enable_dead_link_check: true
-      # 一時的な除外（issue #2753）: v2.312.0のoperation-modes skillに、symlink先で解決できない
-      # 相対リンクがあり、.claude/skills/配下の検査が失敗する。dev-standards#2608で直る。
-      # その版へ更新したら、".claude/skills/**/*.md"を、この一覧へ戻す
-      dead_link_check_paths: "docs/*.md\nREADME.md\nCLAUDE.md"
+      dead_link_check_paths: "docs/*.md\nREADME.md\nCLAUDE.md\n.claude/skills/**/*.md"
       # issue #2040: PR差分へ誤ってコミットされた認証情報を検知する
       # （dev-standards issue #892・#1268）。CodeQL（SAST）はコードの脆弱性
       # パターンを検知するものであり、誤ってコミットされた具体的な秘密情報
