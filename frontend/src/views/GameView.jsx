@@ -1,4 +1,4 @@
-import karutaImage from "../assets/karuta_inubou.png";
+import karutaImage from "../assets/karuta_inubou.webp";
 import ResultCard from "../components/ResultCard";
 import QuizCompletionScreen from "../components/QuizCompletionScreen";
 import SettingsFooter from "../components/SettingsFooter";
