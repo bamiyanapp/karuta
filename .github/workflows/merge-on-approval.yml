@@ -1,0 +1,24 @@
+name: Merge On Approval
+
+# 承認（コードオーナー等の必須レビュー）をきっかけに、CIが通ったPRを自動でマージする。
+# reusable-ci.ymlのmerge jobが承認待ち・人の確認待ちで残したPRが対象になる。
+# 詳細は、dev-standardsのreusable-merge-on-approval.ymlを参照する。
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    if: github.event.review.state == 'approved'
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-merge-on-approval.yml@v2.312.1
+    with:
+      self_ref: v2.312.1
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
