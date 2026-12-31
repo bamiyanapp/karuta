@@ -1,3 +1,9 @@
+## [1.139.2](https://github.com/bamiyanapp/karuta/compare/v1.139.1...v1.139.2) (2026-12-31)
+
+### Performance Improvements
+
+* **frontend:** 準備完了画面の画像をWebPへ置き換える ([#2760](https://github.com/bamiyanapp/karuta/issues/2760)) ([82a1eda](https://github.com/bamiyanapp/karuta/commit/82a1eda4d82e9bd871dfbb7efdbcea96c927c707)), closes [#2186](https://github.com/bamiyanapp/karuta/issues/2186)
+
 ## [1.139.1](https://github.com/bamiyanapp/karuta/compare/v1.139.0...v1.139.1) (2026-12-27)
 
 ### Performance Improvements
