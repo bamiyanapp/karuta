@@ -8,7 +8,11 @@ run-name: Cleanup Branches (manual, dry_run=${{ inputs.dry_run }})
 #   A. 閉じた（マージ・クローズ済みの）PRのheadだったブランチ
 #   B. 既定ブランチへ完全にマージ済み（ahead_by == 0）のブランチ
 # 残すもの: 既定ブランチ・保護されたブランチ・開いているPRのhead・keep_regexに一致するブランチ。
-# 上の条件に当たらない未マージのブランチ（データ用のe2e-screenshots等）は、「要確認」として一覧に出すだけ
+# 上の条件に当たらない未マージのブランチ（データ用のe2e-screenshots等）は、「要確認」として一覧に出すだけ。
+#
+# 判定ロジックはscripts/stale-branches.js（テスト付き）に一本化する（PR #2609で
+# 追加されたが、このworkflowのbash実装と二重になっていた）。このworkflowは
+# gh CLIで一覧を集めて入力JSONへ変換し、判定スクリプトを呼ぶだけにする
 on:
   workflow_dispatch:
     inputs:
@@ -21,20 +25,35 @@ on:
         type: string
         default: '^(claude/dev-efficiency-improvements-.*|e2e-screenshots|docs-diagrams.*|gh-pages|release|chore/release-.*)$'
 
+# issue #2579: zizmorのexcessive-permissions。workflow全体は読み取りだけにし、
+# ブランチ削除に要る書き込み権限は、必要なjobだけに付ける
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
 
 jobs:
   cleanup:
+    permissions:
+      contents: write
+      pull-requests: read
     name: "不要なブランチを一覧にして、削除する"
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       REPO: ${{ github.repository }}
       DRY_RUN: ${{ inputs.dry_run }}
       KEEP_REGEX: ${{ inputs.keep_regex }}
     steps:
+      - name: チェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node.jsをセットアップする
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
       - name: 候補を一覧にして、削除する
         run: |
           set -eu -o pipefail
@@ -44,44 +63,26 @@ jobs:
           gh pr list --repo "$REPO" --state closed --limit 3000 --json headRefName --jq '.[].headRefName' | sort -u > closed-heads.txt
           echo "ブランチ総数: $(wc -l < branches.tsv)、開いているPR: $(wc -l < open-heads.txt)、閉じたPRのhead: $(wc -l < closed-heads.txt)"
 
-          : > delete.txt; : > review.txt; : > keep.txt
+          # compare（ahead_by）は、判定に必要なブランチだけに実行する。
+          # 既定・保護・keep_regex一致・PRのheadは、ahead_byなしでも判定が
+          # 決まるため、API呼び出しを省く。取得に失敗した場合は空にして
+          # 「要確認」へ回す（誤って削除候補にしない）
+          : > ahead.tsv
           while IFS=$'\t' read -r name protected; do
-            if [ "$name" = "$DEFAULT" ] || [ "$protected" = "true" ]; then echo "$name	既定ブランチ・保護" >> keep.txt; continue; fi
-            if grep -qxF -- "$name" open-heads.txt; then echo "$name	開いているPRのhead" >> keep.txt; continue; fi
-            if [[ "$name" =~ $KEEP_REGEX ]]; then echo "$name	keep_regexに一致" >> keep.txt; continue; fi
-            if grep -qxF -- "$name" closed-heads.txt; then echo "$name	閉じたPRのhead" >> delete.txt; continue; fi
-            ahead=$(gh api "repos/$REPO/compare/$DEFAULT...$name" --jq .ahead_by 2>/dev/null </dev/null || echo "?")
-            if [ "$ahead" = "0" ]; then echo "$name	既定ブランチへマージ済み" >> delete.txt; else echo "$name	未マージ（ahead=$ahead、PRなし）" >> review.txt; fi
+            if [ "$name" = "$DEFAULT" ] || [ "$protected" = "true" ]; then continue; fi
+            if [[ "$name" =~ $KEEP_REGEX ]]; then continue; fi
+            if grep -qxF -- "$name" open-heads.txt; then continue; fi
+            if grep -qxF -- "$name" closed-heads.txt; then continue; fi
+            ahead=$(gh api "repos/$REPO/compare/$DEFAULT...$name" --jq .ahead_by 2>/dev/null </dev/null || echo "")
+            printf '%s\t%s\n' "$name" "$ahead" >> ahead.tsv
           done < branches.tsv
 
-          {
-            echo "## 削除する候補（$(wc -l < delete.txt)本）"
-            echo ""
-            echo "| ブランチ | 理由 |"; echo "| --- | --- |"
-            awk -F'\t' '{printf "| `%s` | %s |\n", $1, $2}' delete.txt
-            echo ""
-            echo "## 要確認（未マージで、PRも無い。削除しない。$(wc -l < review.txt)本）"
-            echo ""
-            echo "| ブランチ | 状態 |"; echo "| --- | --- |"
-            awk -F'\t' '{printf "| `%s` | %s |\n", $1, $2}' review.txt
-            echo ""
-            echo "## 残すもの（$(wc -l < keep.txt)本）"
-            echo ""
-            echo "| ブランチ | 理由 |"; echo "| --- | --- |"
-            awk -F'\t' '{printf "| `%s` | %s |\n", $1, $2}' keep.txt
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/stale-branches-input.js "$DEFAULT" \
+            branches.tsv open-heads.txt closed-heads.txt ahead.tsv > input.json
 
           if [ "$DRY_RUN" = "true" ]; then
+            node scripts/stale-branches.js < input.json | tee -a "$GITHUB_STEP_SUMMARY"
             echo "dry_runのため、削除しない。削除するには、dry_run: false で再実行する"
-            exit 0
+          else
+            node scripts/stale-branches.js --execute < input.json | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-
-          deleted=0; failed=0
-          while IFS=$'\t' read -r name _; do
-            if gh api -X DELETE "repos/$REPO/git/refs/heads/$name" >/dev/null 2>&1; then
-              deleted=$((deleted + 1))
-            else
-              failed=$((failed + 1)); echo "削除に失敗: $name"
-            fi
-          done < delete.txt
-          echo "削除した: ${deleted}本、失敗: ${failed}本" | tee -a "$GITHUB_STEP_SUMMARY"
