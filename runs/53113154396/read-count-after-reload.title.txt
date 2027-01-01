@@ -1,0 +1,1 @@
+read count survives a reload, and the reset button returns it to zero after confirming (issue #2780)
