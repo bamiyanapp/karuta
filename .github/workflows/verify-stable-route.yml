@@ -1,0 +1,56 @@
+name: Verify stable route
+run-name: Verify stable route (manual)
+
+# issue #2781: 末尾に/の無い'/stable'が、AccessDeniedではなく、index.htmlを返すことを、
+# 本番のCloudFrontで実測する。CloudFront Function（infra/serverless.ymlのViewerRequestFunction）
+# の書き換えは、デプロイ後でないと確かめられない。単体テスト（backend/cloudfrontRoutingFunction.test.js）
+# は関数のコードだけを確かめる。このworkflowは、実際のCloudFront・S3を通した結果を確かめる。
+# Claudeの実行環境（サンドボックス）からは、本番のドメインへ届かないため、ここで確かめる。
+# インフラのデプロイ（deploy-infra.yml）の後や、退避先の入口を触った後に、手動で実行する。
+# スマートフォンのGitHub Web・モバイルアプリのActionsタブから実行できる。結果は、Job Summaryの表で見る
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: "本番の/stableの入口を実測する"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # backend/cors.jsの許可オリジンと同じ、公開済みの本番のドメイン
+      BASE_URL: https://d2o6qgma31ysgl.cloudfront.net
+    steps:
+      - name: 末尾に/の有無・クエリ付きの/stableが、同じindex.htmlを返すことを確認する
+        run: |
+          set -u
+          fail=0
+          {
+            echo "### 本番の /stable の入口"
+            echo ""
+            echo "| パス | 応答コード | Content-Type | 本文の大きさ(byte) | 結果 |"
+            echo "|---|---|---|---|---|"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          for path in "/stable" "/stable/" "/stable?category=x" "/canary"; do
+            out=$(mktemp)
+            meta=$(curl -sS -o "$out" -w '%{http_code}|%{content_type}|%{size_download}' "${BASE_URL}${path}" || echo "curl失敗||0")
+            code=${meta%%|*}; rest=${meta#*|}; ctype=${rest%%|*}; size=${rest##*|}
+            result="OK"
+            # /canaryは、カナリー版が無いときは、stableのindex.htmlへ切り替わる。どちらでも、200のHTMLを返す
+            if [ "$code" != "200" ] || ! printf '%s' "$ctype" | grep -qi 'text/html' || ! grep -qi '<div id="root"' "$out"; then
+              result="NG"; fail=1
+            fi
+            echo "| \`${path}\` | ${code} | ${ctype} | ${size} | ${result} |" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$result" = "NG" ]; then
+              echo "--- ${path} の本文の先頭（原因の調査用）"
+              head -c 400 "$out"; echo
+            fi
+            rm -f "$out"
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "⚠ 1件以上が想定と違います（200・text/html・アプリの根の要素）。" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
