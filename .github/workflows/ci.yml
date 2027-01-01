@@ -37,7 +37,7 @@ jobs:
     # 本workflowの全job参照を合わせて更新する
     # self_refは渡さない（dev-standards#2651）。参照中の版は、共通workflowが
     # job.workflow_shaから自動で特定する。版上げで、書き換える場所が減る
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.314.2
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.315.2
     with:
       frontend_dir: frontend
       backend_dir: backend
@@ -252,7 +252,7 @@ jobs:
       security-events: write
       actions: read
       contents: read
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.314.2
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.315.2
 
   dependency-deprecation-scan:
     name: 依存deprecatedスキャン
@@ -260,7 +260,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@v2.314.2
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@v2.315.2
     with:
       lockfile_path: package-lock.json
       direct_only: true
@@ -275,7 +275,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-lambda-runtime-eol-scan.yml@v2.314.2
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-lambda-runtime-eol-scan.yml@v2.315.2
 
   # issue #1914。README.mdのdev-standardsバージョン表示（issue #1898/#1899）は
   # npm run docs:generate経由の手動実行専用で、CIからは一切呼ばれていなかった。
