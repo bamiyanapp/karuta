@@ -23,7 +23,7 @@ jobs:
       issues: write
       id-token: write
       actions: read
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.319.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.321.1
     with:
       node_version: "26"
       setup_command: npm ci
