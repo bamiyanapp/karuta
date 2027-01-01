@@ -10,6 +10,7 @@ import PwaUpdatePrompt from './PwaUpdatePrompt.jsx'
 import AddToHomeScreenPrompt from './AddToHomeScreenPrompt.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { API_BASE_URL } from './config'
+import { buildStableFallbackUrl } from './utils/stableFallbackUrl'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -21,7 +22,7 @@ createRoot(document.getElementById('root')).render(
       // アクセスもstableへ固定するCookieを発行する（HttpOnlyのためクライアント側
       // JSからは直接書き換えられない）。現在のクエリ文字列（カテゴリ選択等の状態）
       // は維持する
-      fallbackUrl={`/stable${window.location.search}`}
+      fallbackUrl={buildStableFallbackUrl(window.location.search)}
     >
       <App />
       <PwaUpdatePrompt />

@@ -3,6 +3,7 @@ import "./App.css";
 import { WS_BASE_URL } from "./config";
 import { useLocalStorageState } from "./hooks/useLocalStorageState";
 import { useSessionStorageState } from "./hooks/useSessionStorageState";
+import { sanitizeHistoryByCategory } from "./utils/historyEntry";
 import { useUrlQuerySync, parseCategoriesParam } from "./hooks/useUrlQuerySync";
 import { useWakeLock } from "./hooks/useWakeLock";
 import { useThemeSetting } from "./hooks/useThemeSetting";
@@ -104,6 +105,11 @@ function AppContent() {
   const [sortOrder, setSortOrder] = useLocalStorageState("sortOrder", "random");
   const { themeSetting, setThemeSetting } = useThemeSetting();
   const [historyByCategory, setHistoryByCategory] = useSessionStorageState(HISTORY_STORAGE_KEY, {});
+  // issue #2781: 修正前に、音声データ入りで保存された履歴を、起動時に一度だけ掃除する。
+  // 掃除する所が無ければ同じ参照が返り、再描画も再書き込みも起きない
+  useEffect(() => {
+    setHistoryByCategory(prev => sanitizeHistoryByCategory(prev));
+  }, [setHistoryByCategory]);
   // 「これまでに読み上げた札」一覧は、件数が増えると画面が長くなるためデフォルト非表示にし、
   // ボタンを押したときだけ開く（issue #548）
   const [showHistory, setShowHistory] = useState(false);
