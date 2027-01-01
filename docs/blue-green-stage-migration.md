@@ -84,7 +84,14 @@ karutaでの経緯: 当初（issue #1326）はmainマージ毎に即座にcanary
 
 issue記載の「`canary` Cookieを削除してから再読み込みする」方式は採用しなかった。当該Cookieが`HttpOnly`属性付き（`infra/serverless.yml`の`ViewerResponseFunction`）であることが実装時に判明したためである。クライアント側JavaScriptからは直接削除・書き換えができない。
 
-採用した方式は、`shared/ui/ErrorBoundary.jsx`の`fallbackUrl` propと`ViewerRequestFunction`側のstable固定ロジックである。これは一般化済みのパターンである。[dev-standards/docs/shared-ui-components.md](https://github.com/bamiyanapp/dev-standards/blob/main/docs/shared-ui-components.md)（ErrorBoundary節）を参照する。[dev-standards/docs/blue-green-stage-pattern.md](https://github.com/bamiyanapp/dev-standards/blob/main/docs/blue-green-stage-pattern.md)も参照する。karuta側では`frontend/src/main.jsx`で`fallbackUrl="/stable${検索クエリ}"`を指定している。
+採用した方式は、`shared/ui/ErrorBoundary.jsx`の`fallbackUrl` propと`ViewerRequestFunction`側のstable固定ロジックである。これは一般化済みのパターンである。[dev-standards/docs/shared-ui-components.md](https://github.com/bamiyanapp/dev-standards/blob/main/docs/shared-ui-components.md)（ErrorBoundary節）を参照する。[dev-standards/docs/blue-green-stage-pattern.md](https://github.com/bamiyanapp/dev-standards/blob/main/docs/blue-green-stage-pattern.md)も参照する。karuta側では`frontend/src/main.jsx`で、`buildStableFallbackUrl`を使い、`fallbackUrl="/stable/${検索クエリ}"`を指定している。
+
+末尾の`/`を付けるのは、S3に`stable`というキーが無いためである（issue #2781）。
+`/stable?…`のままだと、S3は`AccessDenied`を返し、再読み込みしても戻れない。
+S3のオリジンは`GetObject`のみを許可し、`ListBucket`を許可しないため、404ではなく`AccessDenied`になる。
+あわせて`ViewerRequestFunction`は、`/stable`と`/canary`（末尾の`/`なし）にも`index.html`を補う。
+これは、`/stable?…`へ退避する古いフロントが、利用者の端末にキャッシュされて残っている間も、画面を返すためである。
+この関数の書き換えは、`backend/cloudfrontRoutingFunction.test.js`で固定している。
 
 `.github/workflows/verify-stable-fallback.yml`（`workflow_dispatch`）で、実デプロイ済みのCloudFront URLを対象に自動検証する。検証内容は「`/stable/`への明示アクセスが常にstableの内容を返すこと」と「`/stable/`アクセス後、以後のCookie無し通常アクセスもstableへ固定されること」の2点である。ErrorBoundary自体の自動遷移ロジック（JS側の挙動）はブラウザでのみ確認可能なため対象外とし、単体テストで検証した。
 

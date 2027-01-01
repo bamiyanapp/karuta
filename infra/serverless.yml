@@ -230,6 +230,14 @@ resources:
               }
 
               if (isExplicitStable || isExplicitCanary) {
+                  // issue #2781: 末尾に/の無い'/stable'・'/canary'ちょうども、index.htmlを返す。
+                  // 補わないと、S3の存在しないキー'stable'を取りに行く。S3はGetObjectのみ許可
+                  // （ListBucketなし）のため、404ではなくAccessDeniedが返り、画面に出てしまう。
+                  // 古いフロント（ErrorBoundaryの退避先が'/stable?…'だった版）が、利用者の端末に
+                  // キャッシュされて残っている間は、この入口へ届き続ける
+                  if (request.uri === '/stable' || request.uri === '/canary') {
+                      request.uri += '/';
+                  }
                   if (request.uri.endsWith('/')) {
                       request.uri += 'index.html';
                   }
