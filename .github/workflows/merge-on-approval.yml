@@ -17,6 +17,6 @@ jobs:
       contents: write
       pull-requests: write
       checks: read
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-merge-on-approval.yml@v2.315.3
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-merge-on-approval.yml@v2.316.0
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
