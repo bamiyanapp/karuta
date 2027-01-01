@@ -40,6 +40,7 @@ const baseProps = () => ({
   openDetail: vi.fn(),
   setView: vi.fn(),
   resetGame: vi.fn(),
+  resetReadHistory: vi.fn(),
 });
 
 describe('GameView', () => {
@@ -127,5 +128,40 @@ describe('GameView', () => {
     rerender(<GameView {...props} division="kids" />);
     fireEvent.click(screen.getByRole('button', { name: '絵札を印刷する' }));
     expect(props.setView).toHaveBeenCalledWith('print-efuda');
+  });
+  // issue #2780: ゲーム中に、読み上げ済みを最初へ戻す。誤って押すと進み具合が消えるため、確認を挟む
+  describe('reset of the read history (issue #2780)', () => {
+    const phrases = [PHRASE, PHRASE, PHRASE, PHRASE];
+
+    it('offers the reset button only after at least one phrase has been read', () => {
+      const props = baseProps();
+      const { rerender } = render(<GameView {...props} allPhrasesForCategory={phrases} currentHistory={[]} />);
+      expect(screen.queryByRole('button', { name: '読み上げ済みをリセット' })).not.toBeInTheDocument();
+      rerender(<GameView {...props} allPhrasesForCategory={phrases} currentHistory={[PHRASE]} />);
+      expect(screen.getByRole('button', { name: '読み上げ済みをリセット' })).toBeInTheDocument();
+    });
+
+    it('does not offer the reset button on the completion screen (it has its own restart button)', () => {
+      render(<GameView {...baseProps()} isAllRead allPhrasesForCategory={phrases} currentHistory={phrases} />);
+      expect(screen.queryByRole('button', { name: '読み上げ済みをリセット' })).not.toBeInTheDocument();
+    });
+
+    it('asks for confirmation, and resets nothing when cancelled', () => {
+      const props = baseProps();
+      render(<GameView {...props} allPhrasesForCategory={phrases} currentHistory={[PHRASE, PHRASE]} />);
+      fireEvent.click(screen.getByRole('button', { name: '読み上げ済みをリセット' }));
+      expect(screen.getByText('読み上げ済みをリセットしますか？')).toBeInTheDocument();
+      expect(screen.getByText(/2枚を0枚に戻します/)).toBeInTheDocument();
+      fireEvent.click(screen.getByText('キャンセル'));
+      expect(props.resetReadHistory).not.toHaveBeenCalled();
+    });
+
+    it('resets only after the player confirms', () => {
+      const props = baseProps();
+      render(<GameView {...props} allPhrasesForCategory={phrases} currentHistory={[PHRASE]} />);
+      fireEvent.click(screen.getByRole('button', { name: '読み上げ済みをリセット' }));
+      fireEvent.click(screen.getByText('リセットする'));
+      expect(props.resetReadHistory).toHaveBeenCalledTimes(1);
+    });
   });
 });

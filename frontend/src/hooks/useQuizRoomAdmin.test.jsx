@@ -102,6 +102,8 @@ describe('useQuizRoomAdmin (via App)', () => {
     vi.clearAllMocks();
     window.history.pushState({}, '', '/');
     sessionStorage.clear();
+    // 読み上げ済みの履歴（issue #2780）はlocalStorageへ期限つきで残るため、別のテストへ漏れないようにする
+    localStorage.removeItem('readingHistory');
     // 参加者名の永続化（issue #697）: あるテストで確定した名前が別のテストへ
     // 漏れ、名前入力画面が意図せずスキップされてしまわないようにする
     localStorage.removeItem('quizRoomParticipantName');

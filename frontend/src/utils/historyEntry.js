@@ -34,3 +34,16 @@ export function sanitizeHistoryByCategory(stored) {
   }
   return changed ? result : stored;
 }
+
+// issue #2780: 履歴の保存先を、sessionStorageから、期限つきのlocalStorageへ移した。
+// 旧版がsessionStorageへ残した履歴（音声入りの可能性がある）を、掃除して読み出す。
+// 遊んでいる途中に、新しい版へ切り替わっても、読み上げ済みの枚数を失わないための引き継ぎである。
+// 読み出せない・無いときは、空の履歴を返す
+export function readLegacySessionHistory(storageKey) {
+  try {
+    const raw = sessionStorage.getItem(storageKey);
+    return raw ? sanitizeHistoryByCategory(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
+}
