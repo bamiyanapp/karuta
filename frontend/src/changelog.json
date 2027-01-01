@@ -1,7 +1,12 @@
 [
   {
+    "version": "1.139.3",
+    "date": "2027/01/01",
+    "body": "### Bug Fixes\n\n* **frontend:** 読み上げ履歴から音声データを外し、退避先URLの末尾に/を付ける ([#2782](https://github.com/bamiyanapp/karuta/issues/2782)) ([ee843d8](https://github.com/bamiyanapp/karuta/commit/ee843d8966a30885b31c0249d0e0d0907de195e7)), closes [#2781](https://github.com/bamiyanapp/karuta/issues/2781)"
+  },
+  {
     "version": "1.139.2",
-    "date": "2026/12/31",
+    "date": "2026/12/31 11:53",
     "body": "### Performance Improvements\n\n* **frontend:** 準備完了画面の画像をWebPへ置き換える ([#2760](https://github.com/bamiyanapp/karuta/issues/2760)) ([82a1eda](https://github.com/bamiyanapp/karuta/commit/82a1eda4d82e9bd871dfbb7efdbcea96c927c707)), closes [#2186](https://github.com/bamiyanapp/karuta/issues/2186)"
   },
   {
