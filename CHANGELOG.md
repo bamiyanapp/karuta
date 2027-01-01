@@ -1,3 +1,9 @@
+# [1.140.0](https://github.com/bamiyanapp/karuta/compare/v1.139.3...v1.140.0) (2027-01-01)
+
+### Features
+
+* **frontend:** 読み上げ済みのリセットを足し、リロードしても読み上げ済みを6時間残す ([#2786](https://github.com/bamiyanapp/karuta/issues/2786)) ([7ee5c0b](https://github.com/bamiyanapp/karuta/commit/7ee5c0bc5baf38fef2dcb0a454863d4426523437)), closes [#2780](https://github.com/bamiyanapp/karuta/issues/2780)
+
 ## [1.139.3](https://github.com/bamiyanapp/karuta/compare/v1.139.2...v1.139.3) (2027-01-01)
 
 ### Bug Fixes

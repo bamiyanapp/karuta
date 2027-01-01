@@ -1,7 +1,12 @@
 [
   {
-    "version": "1.139.3",
+    "version": "1.140.0",
     "date": "2027/01/01",
+    "body": "### Features\n\n* **frontend:** 読み上げ済みのリセットを足し、リロードしても読み上げ済みを6時間残す ([#2786](https://github.com/bamiyanapp/karuta/issues/2786)) ([7ee5c0b](https://github.com/bamiyanapp/karuta/commit/7ee5c0bc5baf38fef2dcb0a454863d4426523437)), closes [#2780](https://github.com/bamiyanapp/karuta/issues/2780)"
+  },
+  {
+    "version": "1.139.3",
+    "date": "2027/01/01 07:13",
     "body": "### Bug Fixes\n\n* **frontend:** 読み上げ履歴から音声データを外し、退避先URLの末尾に/を付ける ([#2782](https://github.com/bamiyanapp/karuta/issues/2782)) ([ee843d8](https://github.com/bamiyanapp/karuta/commit/ee843d8966a30885b31c0249d0e0d0907de195e7)), closes [#2781](https://github.com/bamiyanapp/karuta/issues/2781)"
   },
   {
