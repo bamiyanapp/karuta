@@ -255,6 +255,79 @@ describe('App', () => {
     randomSpy.mockRestore();
   });
 
+  it('does not store the audio data in the saved reading history (issue #2781: it blew the sessionStorage quota after some cards)', async () => {
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const bigAudio = 'data:audio/mp3;base64,' + 'A'.repeat(200000);
+    fetch.mockImplementation(async (url) => {
+      if (url.includes('get-categories')) return { ok: true, json: async () => ({ categories: [{ name: 'Cat1', group: 'kids' }] }) };
+      if (url.includes('get-phrases-list')) {
+        return { ok: true, json: async () => ({ phrases: [{ id: 'p1', category: 'Cat1' }, { id: 'p2', category: 'Cat1' }] }) };
+      }
+      if (url.includes('/get-phrase?')) return { ok: true, json: async () => ({ id: 'p1', category: 'Cat1', phrase: '読み札1', audioData: bigAudio }) };
+      return { ok: false };
+    });
+
+    render(<App />);
+    await act(async () => {});
+
+    fireEvent.click(await screen.findByText('こども向け'));
+    fireEvent.click(await screen.findByRole('button', { name: /Cat1/ }));
+    await waitFor(() => screen.getByText('読み上げ済み 0 / 全2枚'));
+    fireEvent.click(screen.getByText('次の札'));
+    await waitFor(() => {
+      expect(screen.getByText('読み上げ済み 1 / 全2枚')).toBeInTheDocument();
+    });
+
+    const saved = sessionStorage.getItem('historyByCategory');
+    expect(saved).toContain('読み札1');
+    expect(saved).not.toContain('base64');
+    expect(saved.length).toBeLessThan(2000);
+
+    randomSpy.mockRestore();
+  });
+
+  it('cleans up a history that an older version saved together with audio data, and keeps working (issue #2781)', async () => {
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    fetch.mockImplementation(async (url) => {
+      if (url.includes('get-categories')) return { ok: true, json: async () => ({ categories: [{ name: 'Cat1', group: 'kids' }] }) };
+      if (url.includes('get-phrases-list')) {
+        return { ok: true, json: async () => ({ phrases: [{ id: 'p1', category: 'Cat1' }, { id: 'p2', category: 'Cat1' }] }) };
+      }
+      if (url.includes('/get-phrase?')) return { ok: true, json: async () => ({ id: 'p2', category: 'Cat1', phrase: '読み札2', audioData: 'dummy' }) };
+      return { ok: false };
+    });
+
+    // 1回目の起動で、カテゴリを選んで1枚読み、保存されるキーを知る
+    const first = render(<App />);
+    await act(async () => {});
+    fireEvent.click(await screen.findByText('こども向け'));
+    fireEvent.click(await screen.findByRole('button', { name: /Cat1/ }));
+    await waitFor(() => screen.getByText('読み上げ済み 0 / 全2枚'));
+    fireEvent.click(screen.getByText('次の札'));
+    await waitFor(() => screen.getByText('読み上げ済み 1 / 全2枚'));
+    const stored = JSON.parse(sessionStorage.getItem('historyByCategory'));
+    const [categoryKey] = Object.keys(stored);
+    first.unmount();
+
+    // 修正前の版が保存した形（音声入り）を、そのまま書き戻して、再起動を模擬する
+    const legacy = { [categoryKey]: stored[categoryKey].map((p) => ({ ...p, audioData: 'data:audio/mp3;base64,' + 'A'.repeat(50000) })) };
+    sessionStorage.setItem('historyByCategory', JSON.stringify(legacy));
+    expect(sessionStorage.getItem('historyByCategory')).toContain('base64');
+
+    await act(async () => {
+      render(<App />);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('読み上げ済み 1 / 全2枚')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(sessionStorage.getItem('historyByCategory')).not.toContain('base64');
+    });
+
+    randomSpy.mockRestore();
+  });
+
   it('updates settings (lang, sort order, speech rate, card reveal delay)', async () => {
     fetch.mockImplementation(async (url) => {
       if (url.includes('get-categories')) return { ok: true, json: async () => ({ categories: [{ name: 'Cat1', group: 'kids' }] }) };

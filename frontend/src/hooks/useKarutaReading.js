@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { messageForError } from "../api/errorMessages";
 import { useNotify } from "../components/NotificationProvider";
 import { phraseKey } from "../utils/phraseKey";
+import { toHistoryEntry } from "../utils/historyEntry";
 import { getMainAudio, unlockAudioPlayback } from "../utils/audioUnlock";
 
 // 未読み札から次に読み上げる1件を選ぶ（プリフェッチと実際の選択で同じロジックを使う）
@@ -28,7 +29,8 @@ const appendToHistory = (historyByCategory, categoryKey, phraseData) => {
   }
   return {
     ...historyByCategory,
-    [categoryKey]: [phraseData, ...currentList]
+    // issue #2781: 音声データは履歴へ入れない（保存の容量の上限を超えるため）
+    [categoryKey]: [toHistoryEntry(phraseData), ...currentList]
   };
 };
 
