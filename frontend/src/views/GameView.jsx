@@ -1,3 +1,4 @@
+import { useState } from "react";
 import karutaImage from "../assets/karuta_inubou.webp";
 import ResultCard from "../components/ResultCard";
 import QuizCompletionScreen from "../components/QuizCompletionScreen";
@@ -5,6 +6,7 @@ import SettingsFooter from "../components/SettingsFooter";
 import AppVersionInfo from "../components/AppVersionInfo";
 import StableSwitchLink from "../components/StableSwitchLink";
 import QuizRoomActionsPanel from "../components/QuizRoomActionsPanel";
+import ConfirmDialog from "../components/ConfirmDialog";
 
 // ゲーム画面（読み上げ画面）。App.jsxから切り出した（issue #2192）。
 // 状態は持たず、App.jsxが保持する読み上げ・クイズ大会・設定の状態と操作を、propsで受け取って描画する。
@@ -16,6 +18,7 @@ function GameView({
   sessionSummary,
   scoreSummary,
   restartCategory,
+  resetReadHistory,
   isFadingOut,
   displayContent,
   players,
@@ -69,6 +72,9 @@ function GameView({
   addPlayer,
   maxPlayers,
 }) {
+  // 読み上げ済みのリセットの確認ダイアログ（issue #2780）。このUI用の一時的な表示状態だけを、ここで持つ
+  const [confirmingReset, setConfirmingReset] = useState(false);
+
   const renderPhrase = (phrase) => {
     if (!phrase) return null;
     return (
@@ -172,10 +178,33 @@ function GameView({
                   style={{ width: `${(readCount / allPhrasesForCategory.length) * 100}%` }}
                 ></div>
               </div>
+              {readCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className="btn btn-sm btn-outline-secondary rounded-pill px-3 mt-2"
+                >
+                  読み上げ済みをリセット
+                </button>
+              )}
             </div>
           );
         })()}
       </header>
+
+      {/* issue #2780: 誤って押すと進み具合が消えるため、確認を挟む。window.confirmは、
+          音声再生・通信を止めるため使わない */}
+      <ConfirmDialog
+        open={confirmingReset}
+        title="読み上げ済みをリセットしますか？"
+        message={`この種類の読み上げ済み${currentHistory.length}枚を0枚に戻します。元に戻せません。`}
+        confirmLabel="リセットする"
+        onConfirm={() => {
+          resetReadHistory();
+          setConfirmingReset(false);
+        }}
+        onCancel={() => setConfirmingReset(false)}
+      />
 
       {/* issue #472: PC・タブレット等の横長画面（Bootstrapのlgブレークポイント、992px
           以上）では、読み札表示エリア（main）と設定/履歴エリア（aside）を左右2ペインに

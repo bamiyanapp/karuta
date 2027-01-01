@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import "./App.css";
 import { WS_BASE_URL } from "./config";
 import { useLocalStorageState } from "./hooks/useLocalStorageState";
-import { useSessionStorageState } from "./hooks/useSessionStorageState";
-import { sanitizeHistoryByCategory } from "./utils/historyEntry";
+import { useExpiringStorageState } from "./hooks/useExpiringStorageState";
+import { readLegacySessionHistory } from "./utils/historyEntry";
 import { useUrlQuerySync, parseCategoriesParam } from "./hooks/useUrlQuerySync";
 import { useWakeLock } from "./hooks/useWakeLock";
 import { useThemeSetting } from "./hooks/useThemeSetting";
@@ -34,7 +34,12 @@ const ShareView = lazy(() => import("./views/ShareView"));
 const QuizRoomView = lazy(() => import("./views/QuizRoomView"));
 const QuizRoomInfoView = lazy(() => import("./views/QuizRoomInfoView"));
 
-const HISTORY_STORAGE_KEY = "historyByCategory";
+// 読み上げ済みの履歴の保存先（issue #2780）。トラブルでリロードしても、どこまで読んだかを
+// 一定時間残すため、タブを閉じても残るlocalStorageへ置き、最後の変更から6時間で捨てる。
+// 旧版は、期限なしでsessionStorageの"historyByCategory"へ置いていた
+const HISTORY_STORAGE_KEY = "readingHistory";
+const LEGACY_HISTORY_STORAGE_KEY = "historyByCategory";
+const HISTORY_RETENTION_MS = 6 * 60 * 60 * 1000;
 
 // 絵札印刷時に選択できる合計読み札数の上限。PDF生成はバックエンド（renderEfudaPdfWorker、
 // ヘッドレスChromiumのpage.pdf()）で行うため、クライアント端末のメモリには依存しなくなった。
@@ -104,12 +109,19 @@ function AppContent() {
   const [voiceId, setVoiceId] = useLocalStorageState("voiceId", "Mizuki");
   const [sortOrder, setSortOrder] = useLocalStorageState("sortOrder", "random");
   const { themeSetting, setThemeSetting } = useThemeSetting();
-  const [historyByCategory, setHistoryByCategory] = useSessionStorageState(HISTORY_STORAGE_KEY, {});
-  // issue #2781: 修正前に、音声データ入りで保存された履歴を、起動時に一度だけ掃除する。
-  // 掃除する所が無ければ同じ参照が返り、再描画も再書き込みも起きない
+  // 新しい保存先が空のときだけ、旧版の履歴（音声は外して）を初期値として引き継ぐ
+  const [legacyHistory] = useState(() => readLegacySessionHistory(LEGACY_HISTORY_STORAGE_KEY));
+  const [historyByCategory, setHistoryByCategory] = useExpiringStorageState(HISTORY_STORAGE_KEY, legacyHistory, HISTORY_RETENTION_MS);
+  // 履歴が変わった（引き継いだ値から進んだ、または新しい保存先の値を読み込んだ）後は、
+  // 旧版の保存先を消す。引き継いだだけの間は、保存先にまだ書かれていないため、消さない
   useEffect(() => {
-    setHistoryByCategory(prev => sanitizeHistoryByCategory(prev));
-  }, [setHistoryByCategory]);
+    if (historyByCategory === legacyHistory) return;
+    try {
+      sessionStorage.removeItem(LEGACY_HISTORY_STORAGE_KEY);
+    } catch {
+      // 消せなくても、新しい保存先が使われるため、影響はない
+    }
+  }, [historyByCategory, legacyHistory]);
   // 「これまでに読み上げた札」一覧は、件数が増えると画面が長くなるためデフォルト非表示にし、
   // ボタンを押したときだけ開く（issue #548）
   const [showHistory, setShowHistory] = useState(false);
@@ -365,6 +377,17 @@ function AppContent() {
     resetReadingState();
   };
 
+  // ゲーム中に、今の種類の読み上げ済みだけを最初へ戻す（issue #2780）。読み上げ中なら先に止める。
+  // スコアは消さない（スコアも消す「もう一度」は、読了後のrestartCategory）
+  const resetReadHistory = () => {
+    stopReading();
+    setHistoryByCategory(prev => ({
+      ...prev,
+      [categoryKey]: []
+    }));
+    resetReadingState();
+  };
+
   const restartCategory = () => {
     setHistoryByCategory(prev => ({
       ...prev,
@@ -552,6 +575,7 @@ function AppContent() {
       sessionSummary={sessionSummary}
       scoreSummary={scoreSummary}
       restartCategory={restartCategory}
+      resetReadHistory={resetReadHistory}
       isFadingOut={isFadingOut}
       displayContent={displayContent}
       players={players}

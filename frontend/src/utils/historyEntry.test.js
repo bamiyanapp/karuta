@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { toHistoryEntry, sanitizeHistoryByCategory } from './historyEntry';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { toHistoryEntry, sanitizeHistoryByCategory, readLegacySessionHistory } from './historyEntry';
 
 const AUDIO = 'data:audio/mp3;base64,' + 'A'.repeat(1000);
 const phrase = (over = {}) => ({
@@ -64,5 +64,22 @@ describe('sanitizeHistoryByCategory', () => {
   it('drops a category whose value is not an array, and skips non-object entries', () => {
     const cleaned = sanitizeHistoryByCategory({ Good: [phrase(), null, 'x'], Bad: 'oops' });
     expect(cleaned).toEqual({ Good: [toHistoryEntry(phrase())] });
+  });
+});
+
+describe('readLegacySessionHistory (issue #2780)', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it('reads and cleans a history that an older version kept in sessionStorage', () => {
+    sessionStorage.setItem('legacy', JSON.stringify({ Cat1: [phrase()] }));
+    const history = readLegacySessionHistory('legacy');
+    expect(history.Cat1).toHaveLength(1);
+    expect(history.Cat1[0]).not.toHaveProperty('audioData');
+  });
+
+  it('returns an empty history when nothing is stored or the value is broken', () => {
+    expect(readLegacySessionHistory('legacy')).toEqual({});
+    sessionStorage.setItem('legacy', '{oops');
+    expect(readLegacySessionHistory('legacy')).toEqual({});
   });
 });

@@ -44,8 +44,9 @@ export function setupAppTest() {
     vi.clearAllMocks();
     // Reset URL
     window.history.pushState({}, '', '/');
-    // 読み上げ履歴の永続化先（sessionStorage）をテスト間で引き継がないようにする
+    // 読み上げ履歴の永続化先（localStorage。旧版はsessionStorage）をテスト間で引き継がないようにする
     sessionStorage.clear();
+    localStorage.clear();
     // 共有<audio>要素（issue #514）はモジュールスコープのシングルトンなので、
     // テスト間で使い回されないようリセットする
     resetSharedAudioForTests();

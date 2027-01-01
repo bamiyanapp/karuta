@@ -357,6 +357,56 @@ test('engineer division result screen keeps long explanation text within the car
   }
 });
 
+// issue #2780: トラブルでリロードしても、どこまで読んだかを一定時間残す。ゲーム中に、
+// 読み上げ済みを最初へ戻すこともできる。読み上げ済みの枚数は、タブを閉じても残る
+// localStorageへ、最後の変更から6時間だけ置く（期限切れの境界は、単体テストで確かめる）
+test('read count survives a reload, and the reset button returns it to zero after confirming (issue #2780)', async ({ browser }, testInfo) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await startCoverage(page);
+  await startCspWatch(page);
+
+  try {
+    await page.goto('/');
+    await page.getByText('こども向け').click();
+    await page.getByRole('button', { name: /おばけかるた/ }).click();
+
+    const nextButton = page.getByRole('button', { name: '次の札' });
+    await expect(nextButton).toBeVisible();
+    await expect(page.getByText('読み上げ済み 0 / 全45枚')).toBeVisible();
+
+    await nextButton.click();
+    // /get-phraseはPolly合成（未キャッシュ時）・Lambdaコールドスタートを伴うことがある
+    await expect(page.locator('.yomifuda-phrase')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('読み上げ済み 1 / 全45枚')).toBeVisible();
+
+    // トラブルでのリロードを模擬する。URLがカテゴリを保持しているため、同じ読み上げ画面へ戻る
+    await page.reload();
+    await expect(page.getByText('読み上げ済み 1 / 全45枚')).toBeVisible({ timeout: 15000 });
+    await captureScreenshot(page, testInfo, 'read-count-after-reload', 'リロード後も、読み上げ済みの枚数が残っている状態');
+
+    // リセットは、確認のダイアログを挟む。やめたときは、枚数が変わらない
+    await page.getByRole('button', { name: '読み上げ済みをリセット' }).click();
+    await expect(page.getByText('読み上げ済みをリセットしますか？')).toBeVisible();
+    await captureScreenshot(page, testInfo, 'reset-read-history-confirm', '読み上げ済みのリセットの確認ダイアログ');
+    await page.getByRole('button', { name: 'キャンセル' }).click();
+    await expect(page.getByText('読み上げ済み 1 / 全45枚')).toBeVisible();
+
+    await page.getByRole('button', { name: '読み上げ済みをリセット' }).click();
+    await page.getByRole('button', { name: 'リセットする' }).click();
+    await expect(page.getByText('読み上げ済み 0 / 全45枚')).toBeVisible();
+    await expect(page.getByRole('button', { name: '読み上げ済みをリセット' })).toHaveCount(0);
+
+    // リセット後にリロードしても、0枚のまま
+    await page.reload();
+    await expect(page.getByText('読み上げ済み 0 / 全45枚')).toBeVisible({ timeout: 15000 });
+    await captureScreenshot(page, testInfo, 'read-count-reset', '読み上げ済みをリセットした後の読み上げ画面');
+  } finally {
+    await stopCoverage(page, testInfo);
+    await closeContext(context);
+  }
+});
+
 // issue #474/#576対応: PrintEfudaViewの取得失敗・再試行の分岐は新規追加時点で
 // E2Eの実カバレッジが無かったため、page.routeでget-phrases-listを意図的に失敗
 // させて検証する（本番バックエンドを実際に落とすわけではなく、ブラウザ側の
