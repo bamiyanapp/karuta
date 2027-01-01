@@ -1,0 +1,133 @@
+diff --git a/.github/workflows/ios-simulator.yml b/.github/workflows/ios-simulator.yml
+new file mode 100644
+index 0000000..0154764
+--- /dev/null
++++ b/.github/workflows/ios-simulator.yml
+@@ -0,0 +1,127 @@
++name: iOS Simulator Check
++
++# issue #2294。iOSシミュレーターで、最低対応OSと最新OSの2環境に、アプリの起動と主要操作を確認する。
++# 時間がかかるため、PRごとには回さず、週次と手動で実行する。確認の内容は、frontend/ios-simulator/にある
++on:
++  schedule:
++    - cron: "0 18 * * 6" # 毎週日曜3:00 JST（UTC 18:00、土曜）
++  workflow_dispatch: {}
++
++permissions:
++  contents: read
++
++concurrency:
++  group: ios-simulator
++  cancel-in-progress: false
++
++jobs:
++  simulator:
++    name: "iOSシミュレーターで起動と主要操作を確認する"
++    runs-on: macos-latest
++    timeout-minutes: 90
++    steps:
++      - name: チェックアウトする
++        uses: actions/checkout@v7
++        with:
++          persist-credentials: false
++          submodules: true
++
++      - name: Node.jsをセットアップする
++        uses: actions/setup-node@v7
++        with:
++          node-version: 26
++
++      - name: 依存パッケージをインストールする
++        working-directory: frontend
++        run: npm ci
++
++      - name: フロントエンドをビルドする
++        working-directory: frontend
++        run: npm run build
++
++      - name: Capacitorでネイティブプロジェクトへ同期する
++        working-directory: frontend
++        run: npx cap sync ios
++
++      # ci.ymlのios-buildと同じ指定。変えるときは、両方をそろえる
++      - name: Xcodeでビルドする（署名なし）
++        working-directory: frontend/ios/App
++        run: |
++          set -eu
++          xcodebuild -scheme App -configuration Debug \
++            -sdk iphonesimulator \
++            -destination "generic/platform=iOS Simulator" \
++            -skipPackagePluginValidation \
++            CODE_SIGNING_ALLOWED=NO \
++            CONFIGURATION_BUILD_DIR="$PWD/build" \
++            build
++
++      # 版を上げるときは、ハッシュ値（GitHubのReleaseのassetのdigest）も一緒に直す
++      - name: Maestroをインストールする
++        env:
++          MAESTRO_VERSION: "2.14.0"
++          MAESTRO_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
++        run: |
++          set -eu
++          cd "$RUNNER_TEMP"
++          curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
++          echo "${MAESTRO_SHA256}  maestro.zip" | shasum -a 256 -c -
++          unzip -q maestro.zip
++
++      - name: 起動と主要操作を確認する
++        # jobの上限より短くして、打ち切られても、後ろの保存のstepが動くようにする
++        timeout-minutes: 60
++        working-directory: frontend
++        env:
++          MAESTRO_CLI_NO_ANALYTICS: "1"
++          IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/e2e-screenshots/ios-simulator/${{ github.run_id }}-${{ github.run_attempt }}
++        run: |
++          set -eu
++          MAESTRO_BIN="$RUNNER_TEMP/maestro/bin/maestro" node ios-simulator/check.js \
++            --app ios/App/build/App.app \
++            --out "$RUNNER_TEMP/ios-simulator-results"
++
++      - name: 確認の結果をアーティファクトとして保存する
++        if: always()
++        uses: actions/upload-artifact@v7
++        with:
++          name: ios-simulator-results
++          path: ${{ runner.temp }}/ios-simulator-results
++          retention-days: 14
++
++  # 画像の公開には書き込み権限が要るため、macOSのjobと分ける
++  report:
++    name: "結果をJob Summaryへ出す"
++    needs: simulator
++    if: ${{ !cancelled() }}
++    runs-on: ubuntu-latest
++    permissions:
++      contents: write
++    steps:
++      # ビルドの失敗などで結果が無い場合も、次のstepで理由を書く
++      - name: 確認の結果を取得する
++        id: download
++        continue-on-error: true
++        uses: actions/download-artifact@v8
++        with:
++          name: ios-simulator-results
++          path: results
++
++      - name: 画面の画像を専用ブランチへ公開する
++        if: steps.download.outcome == 'success'
++        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
++        with:
++          github_token: ${{ github.token }}
++          publish_dir: results
++          publish_branch: e2e-screenshots
++          destination_dir: ios-simulator/${{ github.run_id }}-${{ github.run_attempt }}
++          keep_files: true
++
++      - name: Job Summaryへ書く
++        if: always()
++        run: |
++          if [ -f results/summary.md ]; then
++            cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
++          else
++            echo "確認の結果がありません。ビルドなど、確認の前の工程で失敗しています。" >> "$GITHUB_STEP_SUMMARY"
++          fi

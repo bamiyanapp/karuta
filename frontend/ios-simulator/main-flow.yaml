@@ -1,0 +1,23 @@
+# iOSシミュレーターで確認する主要操作（issue #2294）。Maestroで実行する（check.jsから呼ぶ）。
+# かるたを選び、札を1枚読み上げて、読み札が表示されるところまでを確認する。
+# 通信先は、E2Eと同じ実際のバックエンド。書き込みを伴う操作はしない。
+# 文言はfrontend/src/views/の画面と合わせる
+appId: app.bamiyanapp.karuta
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "こども向け"
+    timeout: 60000
+- tapOn: "こども向け"
+- extendedWaitUntil:
+    visible: ".*おばけかるた.*"
+    timeout: 60000
+- tapOn: ".*おばけかるた.*"
+- extendedWaitUntil:
+    visible: "次の札"
+    timeout: 30000
+- tapOn: "次の札"
+# 読み札が表示されると、読み上げ前の「準備完了」の表示が消える
+- extendedWaitUntil:
+    notVisible: "準備完了"
+    timeout: 60000
