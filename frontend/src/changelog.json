@@ -1,7 +1,12 @@
 [
   {
-    "version": "1.140.0",
+    "version": "1.140.1",
     "date": "2027/01/01",
+    "body": "### Bug Fixes\n\n* **infra:** 末尾に/の無い'/stable'・'/canary'にもindex.htmlを返す ([b6a1f61](https://github.com/bamiyanapp/karuta/commit/b6a1f61fe5a623d5f875e52becf94d0e289358ad)), closes [#2781](https://github.com/bamiyanapp/karuta/issues/2781)"
+  },
+  {
+    "version": "1.140.0",
+    "date": "2027/01/01 07:55",
     "body": "### Features\n\n* **frontend:** 読み上げ済みのリセットを足し、リロードしても読み上げ済みを6時間残す ([#2786](https://github.com/bamiyanapp/karuta/issues/2786)) ([7ee5c0b](https://github.com/bamiyanapp/karuta/commit/7ee5c0bc5baf38fef2dcb0a454863d4426523437)), closes [#2780](https://github.com/bamiyanapp/karuta/issues/2780)"
   },
   {

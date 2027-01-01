@@ -1,3 +1,9 @@
+## [1.140.1](https://github.com/bamiyanapp/karuta/compare/v1.140.0...v1.140.1) (2027-01-01)
+
+### Bug Fixes
+
+* **infra:** 末尾に/の無い'/stable'・'/canary'にもindex.htmlを返す ([b6a1f61](https://github.com/bamiyanapp/karuta/commit/b6a1f61fe5a623d5f875e52becf94d0e289358ad)), closes [#2781](https://github.com/bamiyanapp/karuta/issues/2781)
+
 # [1.140.0](https://github.com/bamiyanapp/karuta/compare/v1.139.3...v1.140.0) (2027-01-01)
 
 ### Features
