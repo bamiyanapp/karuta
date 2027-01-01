@@ -1,3 +1,9 @@
+## [1.139.3](https://github.com/bamiyanapp/karuta/compare/v1.139.2...v1.139.3) (2027-01-01)
+
+### Bug Fixes
+
+* **frontend:** 読み上げ履歴から音声データを外し、退避先URLの末尾に/を付ける ([#2782](https://github.com/bamiyanapp/karuta/issues/2782)) ([ee843d8](https://github.com/bamiyanapp/karuta/commit/ee843d8966a30885b31c0249d0e0d0907de195e7)), closes [#2781](https://github.com/bamiyanapp/karuta/issues/2781)
+
 ## [1.139.2](https://github.com/bamiyanapp/karuta/compare/v1.139.1...v1.139.2) (2026-12-31)
 
 ### Performance Improvements
