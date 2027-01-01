@@ -116,9 +116,9 @@ export default defineConfig([
     },
   },
   {
-    // Playwright（設定ファイル・E2Eテスト）はNode上で実行されるため、
+    // Playwright（設定ファイル・E2Eテスト）と、iOSシミュレーターの確認（issue #2294）はNode上で実行されるため、
     // ブラウザではなくNodeのグローバル（process等）を使う
-    files: ['playwright.config.js', 'playwright.config.base.js', 'e2e/**/*.js'],
+    files: ['playwright.config.js', 'playwright.config.base.js', 'e2e/**/*.js', 'ios-simulator/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },
