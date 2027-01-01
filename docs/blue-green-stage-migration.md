@@ -92,6 +92,8 @@ S3のオリジンは`GetObject`のみを許可し、`ListBucket`を許可しな�
 あわせて`ViewerRequestFunction`は、`/stable`と`/canary`（末尾の`/`なし）にも`index.html`を補う。
 これは、`/stable?…`へ退避する古いフロントが、利用者の端末にキャッシュされて残っている間も、画面を返すためである。
 この関数の書き換えは、`backend/cloudfrontRoutingFunction.test.js`で固定している。
+本番での実測は、`.github/workflows/verify-stable-route.yml`（`workflow_dispatch`）で行う。
+`/stable`・`/stable/`・クエリ付き・`/canary`が、200のHTMLを返すことを、Job Summaryの表で確かめる。
 
 `.github/workflows/verify-stable-fallback.yml`（`workflow_dispatch`）で、実デプロイ済みのCloudFront URLを対象に自動検証する。検証内容は「`/stable/`への明示アクセスが常にstableの内容を返すこと」と「`/stable/`アクセス後、以後のCookie無し通常アクセスもstableへ固定されること」の2点である。ErrorBoundary自体の自動遷移ロジック（JS側の挙動）はブラウザでのみ確認可能なため対象外とし、単体テストで検証した。
 
