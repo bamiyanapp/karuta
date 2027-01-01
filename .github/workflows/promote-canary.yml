@@ -696,7 +696,6 @@ jobs:
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-full-scan.yml@v2.312.4
     with:
       lockfile_path: package-lock.json
-      self_ref: v2.312.4
 
   secret-full-scan:
     name: シークレット遡及スキャン
@@ -709,8 +708,6 @@ jobs:
       contents: read
       issues: write
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-secret-full-scan.yml@v2.312.4
-    with:
-      self_ref: v2.312.4
 
   resolve-runtime-endpoints:
     permissions:
@@ -787,4 +784,3 @@ jobs:
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-runtime-version-scan.yml@v2.312.4
     with:
       endpoints: ${{ needs.resolve-runtime-endpoints.outputs.endpoints }}
-      self_ref: v2.312.4

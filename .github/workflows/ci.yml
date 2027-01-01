@@ -35,13 +35,10 @@ jobs:
     # querybatchの1リクエストあたり件数上限（400 Bad Request）に対応する
     # チャンク分割が入った。dependency-full-scan jobの修正を取り込むために
     # 本workflowの全job参照を合わせて更新する
-    # v2.105.4→v2.105.5: dev-standards issue #1071の修正（PR #1124）で、
-    # reusable-ci.ymlの自己参照チェックアウトが新規必須入力self_ref経由の
-    # 値を使う方式に変わった。呼び出し元（本workflow）が、下記uses:行の
-    # refと同じ値をself_refとして渡す必要がある
+    # self_refは渡さない（dev-standards#2651）。参照中の版は、共通workflowが
+    # job.workflow_shaから自動で特定する。版上げで、書き換える場所が減る
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.312.4
     with:
-      self_ref: v2.312.4
       frontend_dir: frontend
       backend_dir: backend
       node_version: "26" # backend Lambdaランタイムnodejs26.x（issue #609）・CD（issue #610）と統一する
@@ -188,7 +185,15 @@ jobs:
       enable_iam_actions_check: true
       iam_actions_serverless_file: backend/serverless.yml
       iam_actions_source_dirs: backend
-      iam_actions_mode: warn
+      iam_actions_mode: fail
+      # IaCの静的検査（checkov）。対象は、serverless.ymlの2本（karuta#2774）。既定の対象
+      # （ルートのserverless.yml）は、karutaに無いため、明示する。手元で再現し、指摘0件を確認済み
+      enable_iac_check: true
+      iac_check_files: "backend/serverless.yml\ninfra/serverless.yml"
+      iac_check_mode: fail
+      # Google FontsのCDN読み込み（個人情報の外部送信）を検知する。手元で実行し、指摘0件を確認済み
+      enable_cdn_fonts_check: true
+      cdn_fonts_mode: fail
       enable_security_headers_check: true
       security_headers_files: infra/serverless.yml
       security_headers_mode: fail
@@ -259,7 +264,6 @@ jobs:
     with:
       lockfile_path: package-lock.json
       direct_only: true
-      self_ref: v2.312.4
 
   # dev-standards#1371。serverless.ymlのLambdaランタイム（backend/serverless.yml）の、
   # サポート終了を、週次で確認する。PR時の検査（standards-check）は、PRが出ない間は動かない。
@@ -272,8 +276,6 @@ jobs:
       contents: read
       issues: write
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-lambda-runtime-eol-scan.yml@v2.312.4
-    with:
-      self_ref: v2.312.4
 
   # issue #1914。README.mdのdev-standardsバージョン表示（issue #1898/#1899）は
   # npm run docs:generate経由の手動実行専用で、CIからは一切呼ばれていなかった。

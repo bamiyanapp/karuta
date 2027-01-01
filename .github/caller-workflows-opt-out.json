@@ -1,0 +1,4 @@
+{
+  "cleanup-branches": "karutaは、独自の手動workflow（scripts/stale-branches.js、テストつき）を使う",
+  "claude-pr-watch": "月200ドルの個人上限を守るため、PRの見届けにClaudeを使う処理は、導入しない（自動着手の費用の実測は、dev-standards#2445）"
+}
